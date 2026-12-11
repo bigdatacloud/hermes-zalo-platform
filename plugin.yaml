@@ -1,12 +1,13 @@
 name: zalo-user-platform
-label: Zalo All-in-One (Personal + Bot)
+label: Zalo (personal account, Bot, self-hosted chat)
 kind: platform
 version: 0.17.0
 description: >
-  Two isolated transports in one Hermes plugin: personal account via zca-js
-  (platform zalo-user), and opt-in official Bot API (platform zalo). Existing
-  personal routing is unchanged. Bot credentials, routes and sessions are
-  separate; unsupported Bot features never fall back to personal delivery.
+  Connects Hermes Agent to Zalo through up to three separate channels: a personal
+  account (platform zalo-user, unofficial, via zca-js), the official Zalo Bot
+  Platform (platform zalo, off by default) and a self-hosted chat app (platform
+  workchat, off by default). Each channel has its own credentials, routes and
+  sessions; a message is never sent through another channel as a fallback.
 author: bigdatacloud
 optional_env:
   - name: ZALO_BOT_TOKEN

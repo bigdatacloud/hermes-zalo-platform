@@ -1,123 +1,180 @@
 # Hermes Zalo Platform
 
-A [Hermes Agent](https://github.com/NousResearch/hermes-agent) platform plugin that connects an assistant to **Zalo**, the Vietnamese
-messaging app. One package, several independent channels:
+**Tiếng Việt** · [English](README.en.md)
 
-| Channel | Hermes platform key | Transport | Default |
+Plugin nối trợ lý [Hermes Agent](https://github.com/NousResearch/hermes-agent) với **Zalo**. Một gói, ba kênh tách biệt:
+
+| Kênh | Khoá nền tảng Hermes | Cách kết nối | Mặc định |
 |---|---|---|---|
-| Zalo personal account | `zalo-user` | [`zca-js`](https://github.com/RFS-ADRENO/zca-js) in a Node.js sidecar | on once the account has logged in |
-| Official Zalo Bot Platform | `zalo` | Bot HTTP API | off (`ZALO_BOT_ENABLED=true`) |
-| Self-hosted chat app | `workchat` | HTTP / WebSocket, bring your own server | off (needs `WORKCHAT_URL` + `WORKCHAT_TOKEN`) |
+| Tài khoản Zalo cá nhân | `zalo-user` | [`zca-js`](https://github.com/RFS-ADRENO/zca-js) chạy trong tiến trình Node.js phụ | bật khi tài khoản đã đăng nhập |
+| Zalo Bot chính thức | `zalo` | Bot HTTP API | tắt (`ZALO_BOT_ENABLED=true` để bật) |
+| Ứng dụng chat tự dựng | `workchat` | HTTP / WebSocket, dùng máy chủ của bạn | tắt (cần `WORKCHAT_URL` + `WORKCHAT_TOKEN`) |
 
 > [!WARNING]
-> **The personal-account channel is unofficial.** `zca-js` simulates the Zalo web client; Zalo does not support or endorse it. Using it
-> may breach Zalo's terms, and Zalo can limit or **permanently lock the account at any time**. Use a dedicated account you can afford to
-> lose, keep message volume human-like, and tell the people in your groups that an assistant reads them. This project is not affiliated with
-> Zalo / VNG. If you need a supported channel, use the official Bot channel.
+> **Kênh tài khoản cá nhân không chính thức.** `zca-js` giả lập Zalo Web; Zalo không hỗ trợ cách dùng này. Nó có thể vi phạm điều khoản
+> của Zalo, và Zalo có thể hạn chế hoặc **khoá vĩnh viễn tài khoản bất cứ lúc nào**. Chỉ dùng tài khoản phụ mà bạn chấp nhận mất, giữ
+> lượng tin ở mức của người thật, và báo cho mọi người trong nhóm biết có trợ lý đọc tin. Dự án không liên quan đến Zalo / VNG. Cần kênh
+> chính thức thì dùng Zalo Bot.
 
-*Tóm tắt tiếng Việt ở [cuối trang](#tiếng-việt).*
+## Plugin làm được gì
 
-## What it does
+- Nhận và trả lời tin nhóm, tin riêng: chữ có định dạng, ảnh, tệp, video, tin thoại, tag tên, trích dẫn, cảm xúc, báo "đang soạn tin".
+- **Mặc định đóng:** nhóm chỉ được trả lời khi có trong `profile_routes` của Hermes; chat riêng cần có route *và* có trong
+  `ZALO_USER_ALLOWED_DIRECT_CHATS`.
+- Luật lọc trước mô hình: quyết định bỏ qua, xử lý im lặng hay trả lời từng tin trước khi gọi mô hình.
+- Bộ công cụ riêng cho từng nhóm, chặn tệp theo nhóm, ngữ cảnh chung cả nhóm, tự nối lại và lấy bù tin bị lỡ.
+- Tuỳ chọn, chỉ chạy khi bạn tạo tệp cấu hình: giám sát nhóm, gộp ảnh với chữ, trả lời bù sau khi mô hình hỏng, lưu ảnh / tệp, gom loạt ảnh.
 
-- Receives and answers Zalo group and direct messages: text with native styling, images, files, video, voice, mentions, quotes, reactions,
-  typing indicator.
-- **Closed by default:** a group is answered only if it has an explicit Hermes `profile_routes` entry; a direct chat needs a route *and* an
-  entry in `ZALO_USER_ALLOWED_DIRECT_CHATS`.
-- Pre-LLM policy: rules decide, before any model call, whether a message is skipped, processed silently or answered.
-- Per-group toolsets, group file guard, shared group context, reconnect and missed-message recovery.
-- Optional, off until you create their config file: group monitoring, image + text merging, recovery after model outages, media capture,
-  image batches.
+Chi tiết từng tính năng: [docs/REFERENCE.md](docs/REFERENCE.md). Kênh Zalo Bot: [docs/BOT-TRANSPORT.md](docs/BOT-TRANSPORT.md)
+(hai tài liệu này viết bằng tiếng Anh).
 
-Everything is described in [docs/REFERENCE.md](docs/REFERENCE.md); the official Bot channel in [docs/BOT-TRANSPORT.md](docs/BOT-TRANSPORT.md).
+## Yêu cầu
 
-## Requirements
+- Hermes Agent 0.22.x (bản dùng để phát triển; một số tính năng đọc phần bên trong của Hermes).
+- Node.js 20 trở lên và npm, trên máy / container chạy gateway Hermes.
+- Python 3.11 trở lên (Python của Hermes). `aiohttp` và `PyYAML` đã có sẵn trong Hermes.
 
-- Hermes Agent 0.22.x (the version this release was developed against; some features read Hermes internals, see "Version-sensitive" in
-  the reference).
-- Node.js 20+ and npm on the machine / container that runs the Hermes gateway.
-- Python 3.11+ (the Hermes interpreter). `aiohttp` and `PyYAML` come with Hermes.
-
-## Install
+## Cài đặt
 
 ```bash
-git clone <this repository> "$HERMES_HOME/plugins/zalo-user"
+git clone https://github.com/bigdatacloud/hermes-zalo-platform.git "$HERMES_HOME/plugins/zalo-user"
 cd "$HERMES_HOME/plugins/zalo-user"
 npm ci --omit=dev --ignore-scripts
-node scripts/patch-zca-bigint.js   # required: keeps 19-digit Zalo ids exact
+node scripts/patch-zca-bigint.js   # bắt buộc: giữ đúng ID Zalo 19 chữ số
 ```
 
-`npm ci` without `--ignore-scripts` runs the same patch by itself. The patch refuses to touch an unknown `zca-js` version.
+Chạy `npm ci` không kèm `--ignore-scripts` thì bước vá tự chạy. Bản vá từ chối sửa phiên bản `zca-js` lạ.
 
-Enable the plugin and route the chats it may answer, in `$HERMES_HOME/config.yaml`:
+### 1. Đăng nhập
+
+Bật plugin trong `$HERMES_HOME/config.yaml`:
 
 ```yaml
 plugins:
   enabled: [zalo-user-platform]
-gateway:
-  profile_routes:
-    - {platform: zalo-user, chat_id: "1000000000000000001", profile: default}   # a group
-    - {platform: zalo-user, chat_id: "1000000000000000002", profile: default}   # a direct chat
 ```
 
-And in the gateway environment (`$HERMES_HOME/.env`):
+Thêm `ZALO_USER_QR_LOGIN=true` vào `$HERMES_HOME/.env` rồi khởi động lại gateway. Dùng ứng dụng Zalo quét `qr.png` (nằm trong thư mục plugin)
+trong khoảng 180 giây, xong thì bỏ dòng đó đi. Phiên đăng nhập lưu ở `credentials.json` (quyền 0600): **có tệp đó là vào được tài khoản** —
+không đưa lên git, không chia sẻ.
+
+Mỗi tài khoản chỉ chạy ở một nơi: không dùng cùng tài khoản cho gateway hay bot thứ hai, Zalo sẽ ngắt kết nối cũ.
+
+### 2. Lấy ID nhóm và ID người
+
+Liệt kê các nhóm tài khoản đang ở (chỉ đọc, không mở thêm kết nối nhận tin):
 
 ```bash
-ZALO_USER_QR_LOGIN=true                             # first login only
-ZALO_USER_ALLOWED_USERS=1000000000000000002         # who may talk to the assistant
-ZALO_USER_ALLOWED_DIRECT_CHATS=1000000000000000002  # direct chats, closed by default
-ZALO_USER_ALLOWED_UPLOAD_DIRS=/opt/data/outbox      # only files under here can be sent (recommended)
+cd "$HERMES_HOME/plugins/zalo-user/sidecar"
+node ../scripts/quet_nhom_mot_lan.js
 ```
 
-Restart the gateway, scan `qr.png` (written next to the plugin) within about 180 seconds, then remove `ZALO_USER_QR_LOGIN`. The session is
-saved to `credentials.json` (mode 0600): **that file is the account** — never commit or share it.
+`id` là ID nhóm, `ten` là tên nhóm. Với **chat riêng**, ID chat là ID Zalo của người kia: liệt kê thành viên một nhóm chung rồi lấy `uid`
+của người đó:
 
-Keep exactly one listener per account: do not run the same account in a second gateway or bot. Zalo drops the older connection.
+```bash
+node ../scripts/thanh_vien_nhom.js "$PWD" 1000000000000000001
+```
 
-## Configure
+### 3. Cho phép nhóm / người
 
-| Setting | Meaning |
+Trong `$HERMES_HOME/config.yaml`:
+
+```yaml
+gateway:
+  profile_routes:
+    - {platform: zalo-user, chat_id: "1000000000000000001", profile: default}   # một nhóm
+    - {platform: zalo-user, chat_id: "1000000000000000002", profile: default}   # một chat riêng
+```
+
+Trong `$HERMES_HOME/.env`:
+
+```bash
+ZALO_USER_ALLOWED_USERS=1000000000000000002         # ai được nói chuyện với trợ lý
+ZALO_USER_ALLOWED_DIRECT_CHATS=1000000000000000002  # chat riêng được trả lời (mặc định đóng)
+ZALO_USER_ALLOWED_UPLOAD_DIRS=/opt/data/outbox      # chỉ gửi được tệp trong thư mục này (nên đặt)
+```
+
+Nên để ID trong dấu nháy ở YAML. Khởi động lại gateway là dùng được.
+
+## Cấu hình
+
+| Biến | Ý nghĩa |
 |---|---|
-| `ZALO_USER_ALLOWED_USERS` / `ZALO_USER_ALLOW_ALL_USERS` | Who may talk to the assistant |
-| `ZALO_USER_ALLOWED_DIRECT_CHATS` | Direct chats it may answer |
-| `ZALO_USER_ALLOWED_UPLOAD_DIRS` | Folders whose files may be sent. Default: the whole Hermes data directory, minus files that look like secrets or databases — set it |
-| `ZALO_USER_PRE_LLM_POLICY_FILE` | Ingress policy; start from `examples/pre-llm-policy.directed-only.json` (answer only when addressed) |
-| `ZALO_USER_GROUP_CONTEXT` | `shared` (one conversation per group, default) or `per_user` |
-| `ZALO_USER_HOME_CHANNEL` | Default chat for cron deliveries |
-| `ZALO_CHAT_LOG_DB` | Local SQLite log of routed messages |
-| `ZALO_CHAT_LOG_RETENTION_DAYS` | Log retention; off by default (messages are kept) |
+| `ZALO_USER_ALLOWED_USERS` / `ZALO_USER_ALLOW_ALL_USERS` | Ai được nói chuyện với trợ lý |
+| `ZALO_USER_ALLOWED_DIRECT_CHATS` | Chat riêng nào được trả lời |
+| `ZALO_USER_ALLOWED_UPLOAD_DIRS` | Thư mục có tệp được phép gửi. Mặc định là cả thư mục dữ liệu Hermes, trừ tệp trông giống bí mật hoặc cơ sở dữ liệu — nên đặt hẹp lại |
+| `ZALO_USER_PRE_LLM_POLICY_FILE` | Luật lọc tin; bắt đầu từ `examples/pre-llm-policy.directed-only.json` (chỉ trả lời khi được gọi) |
+| `ZALO_USER_GROUP_CONTEXT` | `shared` (cả nhóm chung một cuộc trò chuyện, mặc định) hoặc `per_user` |
+| `ZALO_USER_HOME_CHANNEL` | Chat mặc định nhận tin theo lịch |
+| `ZALO_CHAT_LOG_DB` | Sổ tin nhắn (SQLite) trên máy |
+| `ZALO_CHAT_LOG_RETENTION_DAYS` | Số ngày giữ tin; mặc định tắt (giữ mãi) |
 
-The full list is in the reference. Sample config files end in `.mau` ("sample"); all ids in them are fake.
+Danh sách đầy đủ ở [docs/REFERENCE.md](docs/REFERENCE.md). Tệp cấu hình mẫu có đuôi `.mau`; mọi ID trong đó là ID giả.
 
-## Data and privacy
+## Dữ liệu và quyền riêng tư
 
-Messages of routed groups are written to a local SQLite file, including before the policy decides to ignore them. Group monitoring, if you
-turn it on, also records groups the assistant does not answer. Nothing leaves the machine except through the model provider you configured
-in Hermes and the optional media-capture endpoint. You are responsible for consent and for the personal-data law that applies to you.
+Tin của các nhóm có route được ghi vào SQLite trên máy, kể cả tin mà luật lọc sau đó bỏ qua. Nếu bật giám sát nhóm, plugin ghi cả nhóm mà trợ
+lý không trả lời. Dữ liệu chỉ ra khỏi máy qua nhà cung cấp mô hình bạn đã cấu hình trong Hermes và đường lưu ảnh / tệp (nếu bật). Bạn chịu
+trách nhiệm xin đồng ý và tuân thủ luật bảo vệ dữ liệu cá nhân áp dụng cho mình.
 
-## Commands that change other people's data
+## Các lệnh tác động tới dữ liệu của người khác
 
-None of these run by themselves. The checks protect against a mistaken model, not a hostile one: anyone who can run commands in the gateway
-container — **including an assistant that has a terminal tool** — can read the Zalo session and bypass them. Do not give a terminal to an
-assistant that strangers can talk to.
+Không lệnh nào tự chạy. Các chốt dưới đây chặn mô hình làm nhầm, không chặn được kẻ cố ý: ai chạy được lệnh trong container gateway — **kể cả
+trợ lý có công cụ terminal** — đều đọc được phiên Zalo và vượt qua được. Đừng cấp terminal cho trợ lý mà người lạ nói chuyện được.
 
-| Command | Effect | What holds it back |
+| Lệnh | Tác dụng | Chốt |
 |---|---|---|
-| `scripts/xoa_thanh_vien_mot_lan.js` | Removes group members | Off without `xoa-thanh-vien.json`; takes only a ticket code and asks your verifier command for the list; at most 30 per run; never the owner, deputies or itself; stops at the first error |
-| `tools/thu-hoi-tin/thu_hoi_tin.py`, `scripts/thu_hoi_mot_lan.js` | Recalls the account's own messages | Only messages in the outbound ledger, at most 50 per run, age limit. A run without an approval code is **recorded with a warning, not blocked** |
-| `scripts/tha_cam_xuc_mot_lan.js` | Adds reactions | At most 60 per run, names from the reaction table only |
-| `tools/gui-zalo/gui_zalo.py` | Sends a message | Only to chats routed to the running profile; the group guard still applies |
-| Send outbox folder (`<HERMES_HOME>/outbox/zalo-send`) | Sends messages and files, changes group avatars | Routed chats and the upload allowlist only; **whoever can write to the folder can send** |
-| `skills/ghi/…/don_nhom.py` | Member clean-up skill | Ships switched off (`"bat": false`); config must be root-owned; needs a confirmation code |
+| `scripts/xoa_thanh_vien_mot_lan.js` | Xoá thành viên nhóm | Tắt nếu không có `xoa-thanh-vien.json`; chỉ nhận mã phiếu rồi hỏi lệnh kiểm của bạn để lấy danh sách; tối đa 30 người mỗi lần; không đụng trưởng / phó nhóm và chính nó; gặp lỗi là dừng |
+| `tools/thu-hoi-tin/thu_hoi_tin.py`, `scripts/thu_hoi_mot_lan.js` | Thu hồi tin của chính tài khoản | Chỉ tin có trong sổ gửi, tối đa 50 tin mỗi lần, có hạn tuổi tin. Chạy thiếu mã duyệt thì **chỉ ghi cảnh báo, không bị chặn** |
+| `scripts/tha_cam_xuc_mot_lan.js` | Thả cảm xúc | Tối đa 60 lượt mỗi lần, chỉ cảm xúc có trong bảng |
+| `tools/gui-zalo/gui_zalo.py` | Gửi một tin | Chỉ tới chat có route của profile đang chạy; chốt chặn theo nhóm vẫn áp dụng |
+| Thư mục chờ gửi (`<HERMES_HOME>/outbox/zalo-send`) | Gửi tin, gửi tệp, đổi ảnh nhóm | Chỉ chat có route và tệp trong thư mục cho phép; **ai ghi được vào thư mục này là gửi được** |
+| `skills/ghi/…/don_nhom.py` | Skill dọn thành viên | Mặc định tắt (`"bat": false`); cấu hình phải do root sở hữu; cần mã xác nhận |
 
-## Limits
+## Gỡ lỗi
 
-- Personal Zalo only, plus the Bot Platform. **Not** Official Account (OA), see [docs/OA-MCP-NOTES.md](docs/OA-MCP-NOTES.md).
-- Zalo has no message edit, so replies are not streamed.
-- Zalo does not replay messages missed while disconnected; the plugin asks for old messages after reconnecting, within bounds.
-- `zca-js` is pinned to 2.1.2. A change on Zalo's side can break the personal channel without notice.
-- Code comments, logs and the bundled skills are in Vietnamese.
+| Hiện tượng | Nguyên nhân và cách xử lý |
+|---|---|
+| Không thấy `qr.png` | Thiếu `ZALO_USER_QR_LOGIN=true`, hoặc còn `credentials.json` cũ (chỉ tạo QR khi chưa có tệp này) |
+| Mã QR hết hạn | Khởi động lại gateway để có mã mới |
+| Trợ lý im trong nhóm | Nhóm chưa có trong `profile_routes` hoặc luật lọc bỏ qua tin đó. Đặt mức log DEBUG sẽ thấy dòng `dropping unrouted group chat` |
+| Trợ lý im trong chat riêng | Cần đủ cả route, `ZALO_USER_ALLOWED_DIRECT_CHATS`, và người đó có trong `ZALO_USER_ALLOWED_USERS` |
+| `AUTH FAILURE — session expired/kicked` | Dời `credentials.json` đi nơi khác, đặt `ZALO_USER_QR_LOGIN=true`, khởi động lại rồi quét mã mới |
+| `duplicate connection` | Phiên khác đang giành tài khoản (Zalo Web / PC, gateway thứ hai). Đóng phiên đó rồi khởi động lại, không cần quét QR |
+| `Cannot find module 'zca-js'` | Chạy lại các lệnh cài đặt trong thư mục plugin |
+| ID bị sai mấy số cuối | Chạy `node scripts/patch-zca-bigint.js` rồi khởi động lại |
 
-## Develop
+Tệp `status.json` trong thư mục plugin cho biết đường nhận tin có đang hoạt động không.
+
+## Nâng cấp
+
+Đọc [CHANGELOG.md](CHANGELOG.md) và sao lưu `credentials.json` cùng các tệp cấu hình của bạn trước (git bỏ qua các tệp này nên `git pull`
+không ghi đè).
+
+```bash
+cd "$HERMES_HOME/plugins/zalo-user"
+git pull --ff-only
+npm ci --omit=dev --ignore-scripts
+node scripts/patch-zca-bigint.js
+```
+
+Khởi động lại gateway.
+
+## Gỡ bỏ
+
+1. Bỏ `zalo-user-platform` khỏi `plugins.enabled`, bỏ các dòng của plugin trong `profile_routes`, rồi khởi động lại gateway.
+2. Trong ứng dụng Zalo, đăng xuất tài khoản khỏi thiết bị đó.
+3. Xoá thư mục `$HERMES_HOME/plugins/zalo-user`, và sổ tin nhắn (`ZALO_CHAT_LOG_DB`) nếu không cần nữa.
+
+## Giới hạn
+
+- Chỉ Zalo cá nhân và Zalo Bot. **Không** hỗ trợ Official Account (OA), xem [docs/OA-MCP-NOTES.md](docs/OA-MCP-NOTES.md).
+- Zalo không cho sửa tin đã gửi nên câu trả lời không hiện dần.
+- Zalo không gửi lại tin lỡ lúc mất kết nối; plugin tự hỏi lại tin cũ sau khi nối, trong giới hạn nhất định.
+- `zca-js` ghim ở 2.1.2. Zalo thay đổi phía họ là kênh cá nhân có thể hỏng mà không báo trước.
+
+## Phát triển
 
 ```bash
 npm ci && npm run check && npm test
@@ -126,26 +183,14 @@ HERMES_PY=python3 bash scripts/run-all-tests.sh "$PWD"
 python -m pytest tests/test_bot_api.py tests/test_bot_adapter.py tests/test_bot_http.py --confcutdir=tests -q
 ```
 
-Tests use fakes: no account, network or secret is needed. A few contract tests need a real Hermes install and skip themselves without it.
-Run them on Linux. Security notes and how to report a problem: [SECURITY.md](SECURITY.md).
+Test dùng dữ liệu giả: không cần tài khoản, mạng hay khoá. Vài test cần Hermes thật và tự bỏ qua khi không có. Chạy trên Linux. Ghi chú bảo
+mật và cách báo lỗ hổng: [SECURITY.md](SECURITY.md).
 
-## License
+## Giấy phép
 
-MIT, see [LICENSE](LICENSE). Adapted third-party code is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT, xem [LICENSE](LICENSE).
 
-## Credits
-
-Built on [`zca-js`](https://github.com/RFS-ADRENO/zca-js) (MIT). Parts are ported from [OpenClaw](https://github.com/openclaw/openclaw)'s `zalouser` extension
-(MIT) and adapted from [`cuongdev/hermes-zalo-plugin`](https://github.com/cuongdev/hermes-zalo-plugin) (MIT). See
+Xây trên [`zca-js`](https://github.com/RFS-ADRENO/zca-js). Một phần chuyển từ tiện ích `zalouser` của
+[OpenClaw](https://github.com/openclaw/openclaw) và phỏng theo
+[`cuongdev/hermes-zalo-plugin`](https://github.com/cuongdev/hermes-zalo-plugin). Cả ba đều dùng giấy phép MIT; chi tiết ở
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
-
-## Tiếng Việt
-
-Plugin nối trợ lý Hermes Agent với Zalo: tài khoản cá nhân (`zalo-user`, qua `zca-js`) hoặc Zalo Bot chính thức (`zalo`).
-
-- **Cảnh báo:** `zca-js` không phải thư viện chính thức của Zalo. Tài khoản cá nhân có thể bị Zalo hạn chế hoặc khoá vĩnh viễn bất cứ lúc
-  nào. Chỉ dùng tài khoản phụ, và báo cho mọi người trong nhóm biết có trợ lý đọc tin.
-- Mặc định đóng: nhóm chỉ được trả lời khi có trong `gateway.profile_routes`; chat riêng phải có thêm trong `ZALO_USER_ALLOWED_DIRECT_CHATS`.
-- Cài: chép repo vào `$HERMES_HOME/plugins/zalo-user`, chạy `npm ci`, bật plugin `zalo-user-platform`, đặt `ZALO_USER_QR_LOGIN=true`, khởi
-  động lại gateway rồi quét `qr.png`.
-- Không bao giờ chia sẻ `credentials.json`: có tệp đó là vào được tài khoản.

@@ -39,7 +39,7 @@ async function main() {
   const config = fs.existsSync(CONFIG_FILE) ? JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")) : null;
   const request = fetchApproved(input, config, runCommand);
   const SC = process.cwd();
-  const { Zalo } = require(path.join(SC, "zca-js"));
+  const { Zalo } = (() => { try { return require(require.resolve("zca-js", { paths: [SC] })); } catch (_) { return require(path.join(SC, "zca-js")); } })();
   const creds = JSON.parse(fs.readFileSync(path.join(SC, "..", "credentials.json"), "utf8"));
   const api = await new Zalo({ selfListen: false, logging: false }).login(creds);
   const selfId = String(typeof api.getOwnId === "function" ? api.getOwnId() : "");

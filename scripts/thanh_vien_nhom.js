@@ -10,7 +10,7 @@ const fs = require("fs");
     console.error("Dùng: node thanh_vien_nhom.js <sidecar> <group_id>…");
     process.exit(2);
   }
-  const { Zalo } = require(path.join(sidecarDir, "zca-js"));
+  const { Zalo } = (() => { try { return require(require.resolve("zca-js", { paths: [sidecarDir] })); } catch (_) { return require(path.join(sidecarDir, "zca-js")); } })();
   const creds = JSON.parse(fs.readFileSync(path.join(sidecarDir, "..", "credentials.json"), "utf8"));
   const api = await new Zalo({ selfListen: false, logging: false }).login(creds);
   const out = {};

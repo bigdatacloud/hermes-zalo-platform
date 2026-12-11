@@ -45,7 +45,7 @@ async function main(argv) {
   const path = require("path");
   const fs = require("fs");
   const SC = process.cwd();
-  const { Zalo } = require(path.join(SC, "zca-js"));
+  const { Zalo } = (() => { try { return require(require.resolve("zca-js", { paths: [SC] })); } catch (_) { return require(path.join(SC, "zca-js")); } })();
   const i = argv.indexOf("--mau-thanh-vien");
   const sampleCount = i >= 0 ? Math.max(0, parseInt(argv[i + 1], 10) || 0) : 0;
   const creds = JSON.parse(fs.readFileSync(path.join(SC, "..", "credentials.json"), "utf8"));

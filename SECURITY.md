@@ -1,5 +1,7 @@
 # Security policy
 
+*Báo lỗ hổng: dùng trang **Security → Report a vulnerability** của repo (viết tiếng Việt hoặc tiếng Anh đều được). Đừng đăng công khai mã đăng nhập, ảnh QR, ID chat hay nội dung tin nhắn.*
+
 ## Reporting a problem
 
 Open a private report through the repository's **Security → Report a vulnerability** page. Do not post credentials, QR images, chat ids or
