@@ -1,0 +1,6 @@
+# Mẫu chính sách gửi Zalo CHỦ ĐỘNG của gui_zalo.py — chép thành chinh-sach.yaml CẠNH gui_zalo.py ở thư mục cài root sở hữu
+# (container không sửa được). Không có tệp = không cấm ai; tệp hỏng = chặn MỌI gửi chủ động tới khi sửa.
+# cam_gui_chu_dong: <tên profile trợ lý> → lý do + chỗ báo thay. Trợ lý có tên KHÔNG gửi chủ động vào chat nào (kể cả nhóm của chính
+# nó); vẫn TRẢ LỜI trong nhóm khi có người hỏi (đường gateway, không qua gui_zalo.py).
+cam_gui_chu_dong: {}
+#  <profile>: "<lý do> — <báo ở đâu thay>"

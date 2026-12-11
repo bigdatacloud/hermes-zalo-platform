@@ -1,0 +1,27 @@
+{
+  "_ghi_chu": "Mẫu cấu hình nơi dùng của doi_avatar_nhom.py — chép thành doi-avatar-nhom.json CẠNH SKILL ở thư mục cài root sở hữu, container chỉ đọc (trợ lý không tự thêm người / nhóm). tro_ly: một mục mỗi profile được đổi ảnh nhóm; nhóm của trợ lý = các nhóm route cho profile đó trong profile_routes. Điền mọi chỗ <…>.",
+  "phien_ban": 1,
+  "so_chat": "/opt/data/profiles/<profile ghi sổ chat>/workspace/zalo_chat.db",
+  "route_tu": "/opt/data/config.yaml",
+  "hop_gui": "/opt/data/outbox/zalo-send",
+  "goc_media": "/opt/data",
+  "thu_muc_anh": "/opt/data/du-lieu-chung/doi-avatar-nhom/anh",
+  "so_nhat_ky": "/opt/data/du-lieu-chung/doi-avatar-nhom/nhat-ky.jsonl",
+  "thu_vien_anh": [],
+  "danh_sach_nhom": "<thư mục giám sát nhóm của plugin>/nhom-quet.json",
+  "cum_lenh": ["đổi avatar", "thay avatar", "đổi ảnh đại diện", "thay ảnh đại diện", "đổi ảnh nhóm", "thay ảnh nhóm", "avatar chuẩn"],
+  "cum_anh_chuan": ["ảnh chuẩn", "avatar chuẩn", "ảnh đại diện chuẩn"],
+  "may_chu_anh": ["zdn.vn", "zadn.vn"],
+  "anh_toi_da_mb": 5,
+  "tin_toi_da_phut": 30,
+  "anh_truoc_toi_da_phut": 5,
+  "tro_ly": {
+    "<profile>": {
+      "nguoi_duoc_lenh": {"<mã Zalo>": "<cách gọi>"},
+      "goi_nguoi_duyet": "<cách gọi người được lệnh>",
+      "nhom_quan_tri": ["<mã nhóm quản trị>"],
+      "nhom_them": [],
+      "nhom_cam": []
+    }
+  }
+}

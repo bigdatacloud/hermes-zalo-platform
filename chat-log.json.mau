@@ -1,0 +1,19 @@
+{
+  "_ghi_chu": "MẪU (id và đường dẫn giả). Bản chạy thật: <plugin>/chat-log.json (hoặc ZALO_CHAT_LOG_FILE — khi triển khai cho khách hãy ĐẶT biến này tường minh) — KHÔNG commit. Khoá nhom là BẮT BUỘC (không có nhóm nào thì nhom: {}); khoá cấp trên cùng chỉ được là phien_ban, nhom và khoá bắt đầu bằng _. Nhóm có db: ghi vào sổ đó (mỗi đường dẫn một sổ); db null: không ghi sổ chat nào cho nhóm đó; nhóm không khai và mọi DM: sổ mặc định ZALO_CHAT_LOG_DB. Biến không đặt và không có tệp: mọi chat vào sổ mặc định. Tệp hỏng hoặc biến đã đặt mà tệp không có, ngay lúc khởi động: không ghi sổ nào; sửa hỏng hoặc xoá tệp sau khi đã nạp tốt: giữ luật cũ. Đổi tệp hợp lệ: tự nạp lại, không cần restart. Đường dẫn db phải TUYỆT ĐỐI; mã nhóm chỉ gồm chữ số. giu_mai_mai true = bước dọn sổ (ZALO_CHAT_LOG_RETENTION_DAYS) KHÔNG BAO GIỜ xoá tin của nhóm đó; nhóm khai mà không có db = sổ mặc định (khai chỉ để đặt giu_mai_mai). Khoá lạ trong một nhóm (trừ ghi chú bắt đầu bằng _) = tệp hỏng. Bản chạy trên gateway CŨ (trước 0.12.0): nhóm phải có db — muốn sổ mặc định thì ghi đúng đường sổ mặc định.",
+  "phien_ban": 1,
+  "nhom": {
+    "100000000000000001": {
+      "db": "/opt/data/tenants/mau/zalo_chat.db",
+      "giu_mai_mai": true
+    },
+    "100000000000000002": {
+      "db": "/opt/data/tenants/mau/zalo_chat.db"
+    },
+    "100000000000000003": {
+      "db": null
+    },
+    "100000000000000004": {
+      "giu_mai_mai": true
+    }
+  }
+}

@@ -1,0 +1,59 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+    # Documentation-only commits do not run the suite.
+    paths-ignore: ['**/*.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**/*.md', 'docs/**']
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check
+      - run: npm test
+      - run: python tests/test_adapter_policy.py
+      - run: python tests/test_ingress_policy.py
+      - run: python tests/test_features_names.py
+      - run: python tests/test_media_capture.py
+      - run: python tests/test_registration.py
+      - run: python tests/test_chat_log.py
+      - run: python tests/test_chat_log_tenant.py
+      - run: python tests/test_knowledge_base.py
+      - run: python tests/test_adapter_structure.py
+      - run: python tests/test_chat_adapter_core.py
+      - run: python tests/test_khong_rieng_noi_dung.py
+      - run: python tests/test_mac_dinh_chung.py
+      - run: python tests/test_cau_hinh_noi_dung.py
+      - run: python tests/test_group_monitor.py
+      - run: python -m pip install pytest==8.3.4 aiohttp==3.11.11 pyyaml==6.0.2
+      - run: python tests/test_group_monitor_adapter.py
+      - run: python tests/test_channel_adapters.py
+      - run: python tests/test_cam_xuc.py
+      - run: python tests/test_workchat_transport.py
+      - run: python tests/test_migrate_env_names.py
+      - run: python tests/test_tra_loi_nhom.py
+      - run: python tests/test_typing_luot_chua_goi.py
+      - run: python tools/gui-zalo/test_gui_zalo.py
+      - run: python skills/doc/zalo/danh-sach-nhom-zalo-skill/scripts/test_danh_sach_nhom.py
+      - run: python skills/ghi/zalo/don-nhom-zalo-skill/scripts/test_don_nhom.py
+      - run: python -m pytest tests/test_bot_api.py tests/test_bot_adapter.py tests/test_bot_http.py --confcutdir=tests -q
+      - run: python -m py_compile adapter.py core/adapter.py core/messages.py core/reactions.py transports/zalo/adapter.py transports/workchat/adapter.py chat_noibo_adapter.py ingress_policy.py chat_toolsets.py group_guard.py features/ingress_policy.py features/toolset_policy.py features/outbound_guard.py features/group_monitor.py features/reply_recovery.py features/contact_titles.py features/media_capture.py features/media_batch.py features/chat_log.py features/knowledge_base.py capture_compat.py media_batch.py bot_api.py bot_adapter.py __init__.py zalo_chat_log.py zalo_knowledge.py giam_sat.py xu_ly_bu.py

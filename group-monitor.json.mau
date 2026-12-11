@@ -1,0 +1,28 @@
+{
+  "_notes": [
+    "MẪU (mã nhóm và đường dẫn giả). Bản chạy thật: <thư mục plugin>/group-monitor.json (tên cũ giam-sat.json vẫn đọc được; hoặc đường trong biến ZALO_GIAM_SAT_FILE) — KHÔNG commit.",
+    "Thiếu tệp = không giám sát nhóm nào. Tệp hỏng lúc khởi động = không giám sát nhóm nào; tệp HỎNG (sửa dở) SAU khi đã nạp tốt = giữ cấu hình đã nạp (log nhắc 10 phút một lần). Muốn TẮT giám sát: xoá tệp này (gateway thôi giám sát ngay, log nhắc cho tới khi tệp trở lại) hoặc ghi default \"off\" và collect_only []. Sửa tệp hợp lệ: tự nạp lại, không cần restart.",
+    "Khoá cấp trên cùng chỉ được là các khoá dưới đây và khoá bắt đầu bằng \"_\"; khoá lạ (gõ sai chính tả) làm cả tệp bị coi là hỏng. Mã nhóm chỉ gồm chữ số. Mỗi khoá còn đọc được bằng tên cũ (tiếng Việt, xem bảng ở đầu features/group_monitor.py); CẢ HAI tên của một khoá trong cùng tệp = tệp hỏng.",
+    "version: luôn 1.",
+    "default: \"on\" = giám sát mọi nhóm đã quét thấy (trừ các luật loại bên dưới); \"off\" = chỉ giám sát nhóm trong collect_only (cũ: \"bat\" / \"tat\" vẫn nhận). Mẫu này để \"off\" cho an toàn.",
+    "directory: đường tuyệt đối, nơi đặt nhom-quet.json, hieu-luc.json và sổ giám sát. Tạo sẵn với quyền 700 cho đúng tài khoản chạy gateway.",
+    "min_members: nhóm ít người hơn số này không giám sát (mặc định 3).",
+    "excluded: {mã nhóm: lý do} — nhóm không bao giờ giám sát, thắng cả collect_only.",
+    "excluded_profiles: nhóm đang route sang các profile này thì không giám sát (profile riêng tư / ngoài phạm vi).",
+    "collect_only: danh sách mã nhóm; chỉ có tác dụng khi default là \"off\". Nhóm chưa được quét thấy thì chưa vào.",
+    "scan_interval_hours: chu kỳ quét danh sách nhóm, đơn vị giờ (mặc định 6). scan_batch: số nhóm mỗi lô quét (mặc định 20). retention_days: số ngày giữ nội dung giám sát (mặc định 180)."
+  ],
+  "version": 1,
+  "default": "off",
+  "directory": "/opt/data/group-monitor",
+  "min_members": 3,
+  "scan_interval_hours": 6,
+  "scan_batch": 20,
+  "retention_days": 180,
+  "excluded": {
+    "100000000000000001": "nhóm gia đình (ví dụ)",
+    "100000000000000002": "nhóm có khách hàng bên ngoài (ví dụ)"
+  },
+  "excluded_profiles": ["profile-rieng-tu"],
+  "collect_only": ["100000000000000003", "100000000000000004"]
+}

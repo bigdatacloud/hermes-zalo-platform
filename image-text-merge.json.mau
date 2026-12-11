@@ -1,0 +1,22 @@
+{
+  "_notes": "MẪU (id giả). Gộp ảnh trần + tin chữ của cùng người gửi thành MỘT lượt trả lời. Bản chạy thật: <plugin>/image-text-merge.json (hoặc đường trong CHAT_BRIDGE_IMAGE_TEXT_MERGE_FILE) — cấu hình riêng nơi dùng, KHÔNG commit ở gốc repo. Không có tệp = tắt hẳn (hành vi như chưa có tính năng). Tệp hỏng = tắt + WARNING. Đổi tệp tự nạp lại, không cần restart. groups.<chat_id> = nhóm bật; mỗi nhóm ghi đè được wait_seconds (chờ sau ảnh trần cuối, 1–300), max_hold_seconds (trần tổng tính từ ảnh đầu, ≥ wait_seconds, ≤ 300), max_images (1–50), hold_images (true/false — false: ảnh trần không mở đợt), text_first ({\"wait_seconds\": 1–300, \"rules\": [tên luật chính sách]} — giữ tin CHỮ đi trước chờ ảnh của cùng người gửi; chỉ giữ tin mà luật chính sách có tên trong rules quyết là lượt im, mẫu chữ nằm ở luật đó). utc_offset = múi giờ của giờ gửi in trong chữ lượt gộp (bỏ trống = giờ máy). Nhóm bật nên có trong cấu hình xử lý bù (reply-recovery.json): ảnh đang giữ lúc dừng gateway do xử lý bù đưa lại. Lược đồ: features/image_text_merge.py.",
+  "version": 1,
+  "utc_offset": "+07:00",
+  "defaults": {
+    "wait_seconds": 30,
+    "max_hold_seconds": 120,
+    "max_images": 10
+  },
+  "groups": {
+    "100000000000000001": {},
+    "100000000000000002": {
+      "wait_seconds": 20
+    },
+    "100000000000000003": {
+      "text_first": {
+        "wait_seconds": 30,
+        "rules": ["ten-luat-chinh-sach-im"]
+      }
+    }
+  }
+}

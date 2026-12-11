@@ -1,0 +1,15 @@
+{
+  "_ghi_chu": "MẪU GIẢ (mã nhóm, tên khoá MCP bịa). Bộ quyền theo nhóm chat cho chat_toolsets.py — tệp thật đặt ở <plugin>/chat-toolsets.json hoặc ZALO_USER_CHAT_TOOLSETS_FILE, KHÔNG commit. mcp = TÊN TRẦN khoá mcp_servers (không 'mcp-'); bộ không MCP → module tự thêm no_mcp.",
+  "phien_ban": 1,
+  "bo": {
+    "nen": {"toolsets": ["kanban", "skills"]},
+    "anh": {"toolsets": ["vision"]},
+    "so-lieu-chi-doc": {"mcp": ["vd-profile-so-lieu-doc-mcp"]},
+    "ghi-so-lieu": {"mcp": ["vd-profile-ghi-mcp"]}
+  },
+  "nhom": {
+    "1000000000000000001": {"ten": "Nhóm ghi số liệu (ví dụ)", "bo": ["nen", "anh", "ghi-so-lieu"]},
+    "1000000000000000002": {"ten": "Nhóm chỉ hỏi số liệu (ví dụ)", "bo": ["nen", "so-lieu-chi-doc"]},
+    "1000000000000000003": {"ten": "Nhóm im (ví dụ)", "bo": ["nen"]}
+  }
+}

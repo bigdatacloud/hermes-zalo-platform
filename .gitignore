@@ -1,0 +1,45 @@
+# Runtime and secrets
+.env
+credentials.json
+qr.png
+zalo-qr.png
+status.json
+turn-policy.json
+/group-guard.json
+/capture.json
+/media-capture.json
+/chat-log.json
+/media-batch.json
+/giam-sat.json
+/group-monitor.json
+/chat-toolsets.json
+/image-text-merge.json
+/reply-recovery.json
+/xu-ly-bu.json
+/contact-titles.json
+/cach-goi.json
+/identity-map.json
+/doi-chieu.json
+/ingress-policy.json
+/pre-llm-policy.json
+/xoa-thanh-vien.json
+/hieu-luc.json
+don-nhom.json
+doi-avatar-nhom.json
+chinh-sach.yaml
+*.db
+*.sqlite*
+*.log
+
+# Dependencies and caches
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local deployment artifacts
+zca-js/
+zca-js-overrides/
+*.bak
+.DS_Store
+Thumbs.db

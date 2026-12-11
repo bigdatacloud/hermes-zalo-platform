@@ -1,0 +1,26 @@
+{
+  "_notes": "MẪU (id và đường dẫn giả). Bản chạy thật: <plugin>/reply-recovery.json (tên cũ xu-ly-bu.json vẫn đọc được; hoặc ZALO_XU_LY_BU_FILE) — cấu hình riêng nơi dùng, KHÔNG commit ở gốc repo. Không có tệp = tắt xử lý bù. Tệp hỏng = tắt + WARNING (tối đa 10 phút / lần). Đổi tệp tự nạp lại, không cần restart. mode: dry_run = chỉ ghi log 'sẽ phát lại N tin'; replay = đưa tin chưa xử lý xong vào lại hàng đợi của chính nhóm (cùng phiên, cùng chính sách trước LLM, cùng chốt chặn gửi), kèm dòng '- xu_ly_bu:' (giờ gửi gốc + lý do). groups.<id>.state_db = sổ phiên Hermes (state.db) của profile nhận nhóm đó, đường dẫn TRONG container. write_tools = chuỗi con tên công cụ được coi là ghi dữ liệu (lượt hỏng sau khi gọi công cụ này → dòng xu_ly_bu báo 'có thể đã ghi'). utc_offset = múi giờ của giờ gửi ghi trong dòng '- xu_ly_bu:' (bỏ trống = giờ máy; container thường là UTC). Mỗi khoá còn đọc được bằng tên cũ (tiếng Việt); lược đồ đầy đủ + bảng tên cũ → mới: features/reply_recovery.py.",
+  "version": 1,
+  "mode": "dry_run",
+  "interval_minutes": 5,
+  "min_wait_minutes": 10,
+  "max_age_hours": 24,
+  "retry_gap_minutes": [
+    15,
+    30,
+    60,
+    120
+  ],
+  "max_attempts": 10,
+  "write_tools": [
+    "ghi_",
+    "sua_",
+    "xoa_"
+  ],
+  "utc_offset": "+07:00",
+  "groups": {
+    "100000000000000001": {
+      "state_db": "/opt/data/profiles/tro-ly-mau/state.db"
+    }
+  }
+}

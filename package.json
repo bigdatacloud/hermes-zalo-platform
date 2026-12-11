@@ -1,0 +1,19 @@
+{
+  "name": "@bigdatacloud/hermes-zalo-platform",
+  "version": "0.17.0",
+  "private": true,
+  "description": "Hermes Zalo all-in-one: isolated personal zca-js and official Bot API transports",
+  "type": "commonjs",
+  "scripts": {
+    "postinstall": "node scripts/patch-zca-bigint.js",
+    "test": "node tests/markdown.test.js && node tests/mention.test.js && node tests/mention-fallback-e2e.test.js && node tests/reaction-e2e.test.js && node tests/quote-reply-e2e.test.js && node tests/bigint-patch.test.js && node tests/keepalive-source.test.js && node tests/outbound-status.test.js && node tests/sidecar-smoke.test.js && node tests/group-guard-core.test.js && node tests/attachment-msgid.test.js && node tests/attachment-timeout.test.js && node tests/upload-http-timeout.test.js && node tests/upload-race.test.js && node tests/unique-now.test.js && node tests/listener-ownership.test.js && node tests/quote-attach.test.js && node tests/typing-in.test.js && node tests/lifecycle.test.js && node tests/observability.test.js && node tests/recover.test.js && node tests/deaf.test.js && node tests/old-frame.test.js && node tests/ping-anchor.test.js && node tests/send-gate.test.js && node tests/deaf-e2e.test.js && node tests/status-soon.test.js && node tests/cred-atomic.test.js && node tests/group-monitor.test.js && node tests/remove-member.test.js && node tests/so-gui-di.test.js && node tests/so-gui-di-e2e.test.js && node tests/recall-core.test.js && node tests/react-once.test.js && node tests/group-avatar.test.js && node tests/group-avatar-e2e.test.js && node tests/upload-path.test.js",
+    "check": "node --check sidecar/sidecar.js && node --check sidecar/markdown-to-zalo.js && node --check sidecar/status-audit.js && node --check sidecar/group-monitor.js && node --check sidecar/giam-sat.js && node --check sidecar/zca-bigint.js && node --check scripts/patch-zca-bigint.js && node --check scripts/remove-member-core.js && node --check scripts/xoa-thanh-vien-core.js && node --check scripts/xoa_thanh_vien_mot_lan.js && node --check sidecar/so-gui-di.js && node --check scripts/recall-core.js && node --check scripts/thu_hoi_mot_lan.js && node --check scripts/group-avatar-core.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "json-bigint": "1.0.0",
+    "zca-js": "2.1.2"
+  }
+}

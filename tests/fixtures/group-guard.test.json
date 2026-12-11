@@ -1,0 +1,38 @@
+{
+  "phien_ban": 1,
+  "nhom": {
+    "8000000000000000301": {
+      "ten": "Nhóm B",
+      "tep": [
+        "^(day-du-)?tong-hop-a2\\.png$"
+      ],
+      "cam_noi_dung": "\\ba\\s*1(?!\\d)|so\\s*s[aá]nh",
+      "ly_do_cam": "chỉ nhận số liệu A2"
+    },
+    "8000000000000000302": {
+      "ten": "Ban điều hành",
+      "tep": [
+        "^so-sanh-a1-a2(-tuan)?\\.png$"
+      ]
+    },
+    "8000000000000000303": {
+      "ten": "Báo cáo",
+      "tep": [
+        "^bao-cao-[a-z0-9-]{1,60}-[0-9]{8}-[0-9]{4}\\.(png|pdf|xlsx|docx)$"
+      ]
+    },
+    "8000000000000000304": {
+      "ten": "Báo cáo 2",
+      "tep": [
+        "^Bang_ke_a2_[0-9]{2}_[0-9]{2}_[0-9]{4}\\.xlsx$",
+        "^bao-cao-[a-z0-9-]{1,60}-[0-9]{8}-[0-9]{4}\\.(png|pdf|xlsx|docx)$"
+      ]
+    }
+  },
+  "tep_doc_quyen": [
+    {
+      "mau": "^so-sanh-a1-a2(-tuan)?\\.png$",
+      "ly_do": "ảnh so sánh chỉ được gửi vào nhóm Ban điều hành"
+    }
+  ]
+}

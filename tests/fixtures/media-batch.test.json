@@ -1,0 +1,70 @@
+{
+  "phien_ban": 1,
+  "nhom": {
+    "8000000000000000279": {
+      "thu_muc": "/opt/data/tmp/media-batch",
+      "im_lang_giay": 60,
+      "ttl_gio": 24,
+      "lenh": [
+        "/opt/hermes/.venv/bin/python3",
+        "/opt/data/tools/bao-cao-anh/scripts/build_report.py",
+        "--anh",
+        "{anh_dir}",
+        "--cau-hinh",
+        "/opt/data/tools/bao-cao-anh/scripts/profile-mau.yaml",
+        "--ra",
+        "{ra_tien_to}"
+      ],
+      "mau_ra": "bao-cao-chat-luong-{gio}",
+      "lech_gio": 7,
+      "lenh_het_gio_giay": 150,
+      "dong_y": [
+        "được",
+        "xóa",
+        "xoá",
+        "ok",
+        "oke",
+        "đồng ý",
+        "dọn"
+      ],
+      "dong_y_toi_da_ky_tu": 30,
+      "dong_y_tu_dem": [
+        "đi",
+        "nhé",
+        "nha",
+        "nhe",
+        "nhá",
+        "ạ",
+        "đó",
+        "luôn",
+        "rồi",
+        "giúp",
+        "anh",
+        "em",
+        "hết",
+        "vera"
+      ],
+      "bao_dang_soan": true,
+      "cdn_hop_le": [
+        ".zdn.vn",
+        ".zadn.vn",
+        ".zalo.me",
+        ".zaloapp.com"
+      ],
+      "anh_toi_da_mb": 20,
+      "thu_lai_giay": [
+        60,
+        180,
+        600
+      ],
+      "chu": {
+        "gui_bao_cao": "Em gửi báo cáo {n} ảnh ({p} trang).",
+        "hoi_xoa": "Em xóa {n} ảnh trên máy chủ được chưa ạ? Nhắn \"được\" hoặc \"xóa\"; sau 24 giờ không ai trả lời em sẽ tự xóa.",
+        "da_xoa": "Đã xóa {n} ảnh.",
+        "tu_xoa": "Đã tự xóa {n} ảnh sau 24 giờ.",
+        "loi_gui": "Em chưa gửi được báo cáo — ảnh vẫn được giữ, sẽ tự xóa sau 24 giờ.",
+        "khong_tai_duoc": "{k} ảnh không tải được."
+      }
+    }
+  }
+}

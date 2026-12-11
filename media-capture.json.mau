@@ -1,0 +1,10 @@
+{
+  "_ghi_chu": "MẪU (id, đường dẫn, tên biến giả). Bản chạy thật: <plugin>/media-capture.json (tên cũ capture.json vẫn đọc; đổi đường bằng CHAT_BRIDGE_MEDIA_CAPTURE_FILE) — KHÔNG commit. Khoá tên mới ← tên cũ: version ← phien_ban, groups ← nhom, env_file ← profile_env; bucket, url_env, key_env, table chỉ có tên mới. Hai cách viết của một khoá = tệp hỏng; khoá lạ bỏ qua. groups không rỗng mà thiếu url_env / key_env / bucket = một dòng ERROR và KHÔNG chụp (mã không có đích mặc định). url_env / key_env là TÊN biến (tra biến tiến trình trước, rồi tệp env_file; key_env thử lần lượt). table mặc định bridge_inbox.",
+  "version": 1,
+  "groups": ["1000000000000000001", "1000000000000000002"],
+  "env_file": "/srv/example/profile/.env",
+  "bucket": "example-capture-images",
+  "url_env": "EXAMPLE_SINK_URL",
+  "key_env": ["EXAMPLE_SINK_SERVICE_KEY"],
+  "table": "bridge_inbox"
+}

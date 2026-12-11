@@ -1,0 +1,23 @@
+{
+  "_ghi_chu": "Mẫu cấu hình nơi dùng của don_nhom.py — chép thành don-nhom.json CẠNH SKILL ở thư mục cài root sở hữu, container chỉ đọc (trợ lý không sửa được danh sách bảo vệ / công tắc). Điền giá trị thật của nơi dùng vào mọi chỗ <…>. bat: công tắc xoá (false = lập / sửa / chốt vẫn chạy, không xoá ai). tai_khoan / ten_tai_khoan: mã + tên hiển thị tài khoản Zalo của trợ lý (tên dùng nhận tin có tag). ten_goi (tuỳ chọn): danh sách tên mà tag @<tên> cũng tính là gọi trợ lý — tài khoản đổi tên thì giữ tên cũ ở đây vì người ta còn tag / gõ tên cũ. quan_tri / ten_quan_tri: người quản trị luôn được giữ (tuỳ chọn). nhom_yeu_cau: nhóm DUY NHẤT được yêu cầu dọn / xác nhận. bao_ve_ma: mã Zalo luôn giữ; bao_ve_ten: tên đã bỏ dấu, mọi chữ của một mục nằm trong tên Zalo → luôn giữ. thu_muc: nơi ghi phiếu (trợ lý ghi được). giam_sat / hermes_config / thu_vien_danh_sach / so_chat / script_xoa / sidecar_dir: đường của plugin Zalo + skill danh-sach-nhom-zalo-skill nơi cài. gui_zalo: lệnh gửi chủ động vào nhóm yêu cầu. Không đối chiếu hệ thống ngoài (danh bạ nhân sự…): người không được bảo vệ luôn vào CHƯA RÕ, người yêu cầu quyết.",
+  "bat": false,
+  "tai_khoan": "<mã Zalo tài khoản trợ lý>",
+  "ten_tai_khoan": "<tên hiển thị trợ lý>",
+  "ten_goi": ["<tên hiển thị trợ lý>", "<tên cũ nếu tài khoản từng đổi tên>"],
+  "quan_tri": "<mã Zalo người quản trị — tuỳ chọn>",
+  "ten_quan_tri": "<cách gọi người quản trị>",
+  "nhom_yeu_cau": "<mã nhóm được yêu cầu dọn>",
+  "tran_moi_phieu": 30,
+  "han_xac_nhan_gio": 24,
+  "han_lenh_phut": 15,
+  "bao_ve_ma": [],
+  "bao_ve_ten": [],
+  "thu_muc": "/opt/data/profiles/<profile>/workspace/don-nhom",
+  "giam_sat": "/opt/data/plugins/zalo-user/giam-sat.json",
+  "hermes_config": "/opt/data/config.yaml",
+  "thu_vien_danh_sach": "<thư mục cài>/doc/zalo/danh-sach-nhom-zalo-skill/scripts",
+  "so_chat": "/opt/data/profiles/<profile ghi sổ chat>/workspace/zalo_chat.db",
+  "script_xoa": "/opt/data/plugins/zalo-user/scripts/xoa_thanh_vien_mot_lan.js",
+  "sidecar_dir": "/opt/data/plugins/zalo-user/sidecar",
+  "gui_zalo": "/opt/data/tools/gui-zalo/gui_zalo.py"
+}

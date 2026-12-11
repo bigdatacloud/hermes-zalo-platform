@@ -1,0 +1,133 @@
+name: zalo-user-platform
+label: Zalo All-in-One (Personal + Bot)
+kind: platform
+version: 0.17.0
+description: >
+  Two isolated transports in one Hermes plugin: personal account via zca-js
+  (platform zalo-user), and opt-in official Bot API (platform zalo). Existing
+  personal routing is unchanged. Bot credentials, routes and sessions are
+  separate; unsupported Bot features never fall back to personal delivery.
+author: bigdatacloud
+optional_env:
+  - name: ZALO_BOT_TOKEN
+    description: "Official Bot Platform token; never a personal cookie or OA token"
+    prompt: "Bot token (optional, only for Bot mode)"
+    password: true
+  - name: ZALO_BOT_ENABLED
+    description: "Explicit true enables Bot transport; disable the old standalone Bot plugin first"
+    prompt: "Enable official Bot transport? (true/false, default false)"
+    password: false
+  - name: ZALO_BOT_ALLOWED_DIRECT_CHATS
+    description: "Bot DM chat IDs; each also requires an exact platform zalo profile route"
+    prompt: "Allowed Bot DM chat IDs (optional, fail-closed)"
+    password: false
+  - name: ZALO_USER_QR_LOGIN
+    description: "Set true to trigger QR login on connect (only when no credentials.json exists yet)"
+    prompt: "Trigger QR login? (true/false)"
+    password: false
+  - name: ZALO_USER_HOME_CHANNEL
+    description: "Default personal-account raw numeric chat ID (not Bot zgr- IDs)"
+    prompt: "Home channel chat_id (or empty)"
+    password: false
+  - name: ZALO_USER_ALLOWED_USERS
+    description: "Comma-separated Zalo user/group IDs allowed to talk to the bot (empty = allow via config)"
+    prompt: "Allowed user/chat IDs (comma-separated)"
+    password: false
+  - name: ZALO_USER_ALLOW_ALL_USERS
+    description: "Allow anyone to talk to the bot (group_policy governs groups)"
+    prompt: "Allow all users? (true/false)"
+    password: false
+  - name: ZALO_USER_ALLOWED_DIRECT_CHATS
+    description: "Comma-separated direct-chat IDs authorized for DM ingress; each ID must also have an explicit profile route"
+    prompt: "Allowed direct-chat IDs (optional, fail-closed)"
+    password: false
+  - name: ZALO_USER_PRIVILEGED_DIRECT_CHATS
+    description: "Subset of allowed direct-chat IDs that receive the explicit privileged toolset override"
+    prompt: "Privileged direct-chat IDs (optional, fail-closed)"
+    password: false
+  - name: ZALO_USER_PRIVILEGED_TOOLSETS
+    description: "Comma-separated Hermes toolsets exposed only to privileged direct chats"
+    prompt: "Privileged direct-chat toolsets (optional)"
+    password: false
+  - name: ZALO_USER_PRE_LLM_POLICY_FILE
+    description: "Path to a validated JSON policy deciding skip/process_silent/process_reply before any model call"
+    prompt: "Pre-LLM ingress policy JSON path (optional; default is backward-compatible auto mode)"
+    password: false
+  - name: MEDIA_CAPTURE_PROFILE_ENV
+    description: "Profile-scoped env file containing the capture credentials (no default)"
+    prompt: "media capture profile env path (optional)"
+    password: false
+  - name: ZALO_USER_SELF_LISTEN
+    description: "Also process messages sent by the account itself (echo guard off)"
+    prompt: "Self listen? (true/false)"
+    password: false
+  - name: ZALO_USER_ALLOWED_UPLOAD_DIRS
+    description: "Path-delimited allowlist for local attachment uploads (default: Hermes data root)"
+    prompt: "Allowed upload directories (optional)"
+    password: false
+  - name: ZALO_USER_KEEPALIVE_INTERVAL_MS
+    description: "HTTP keepalive interval in milliseconds (minimum 30000, default 60000)"
+    prompt: "Keepalive interval ms (optional)"
+    password: false
+  - name: ZALO_USER_INFO_CACHE_TTL_MS
+    description: "TTL for cached Zalo group info lookups (default 600000)"
+    prompt: "Info cache TTL ms (optional)"
+    password: false
+  - name: ZALO_USER_INFO_MIN_INTERVAL_MS
+    description: "Minimum gap between uncached Zalo info requests (default 1500)"
+    prompt: "Info request minimum interval ms (optional)"
+    password: false
+  - name: CHAT_BRIDGE_IMAGE_TEXT_MERGE_FILE
+    description: "Path to the image + text merge config JSON (default: image-text-merge.json next to the plugin; missing file = off — a bare image goes to the model at once as before)"
+    prompt: "Image + text merge config path (optional; leave empty for the plugin-dir default)"
+    password: false
+  - name: ZALO_GIAM_SAT_FILE
+    description: "Path to the passive group-monitoring config JSON (default: group-monitor.json next to the plugin, the old name giam-sat.json is still read; missing file = no group is monitored)"
+    prompt: "Group monitoring config path (optional; leave empty for the plugin-dir default)"
+    password: false
+  # Kênh workchat (ứng dụng chat tự dựng; khoá nền tảng workchat, khoá cũ chat-noibo). Tên cũ CHAT_NOIBO_* vẫn đọc được
+  # (một WARNING "deprecated env" mỗi tên); bảng tên mới ↔ tên cũ: docs/REFERENCE.md, mục Workchat.
+  - name: WORKCHAT_URL
+    description: "Work chat server base URL (enables the workchat platform together with WORKCHAT_TOKEN; old name CHAT_NOIBO_URL)"
+    prompt: "Work chat server URL (optional)"
+    password: false
+  - name: WORKCHAT_TOKEN
+    description: "Assistant key for the work chat server (old name CHAT_NOIBO_BOT_TOKEN)"
+    prompt: "Work chat assistant key (optional)"
+    password: true
+  - name: CHAT_NOIBO_BOT_TOKEN
+    description: "Old name of WORKCHAT_TOKEN, still read; declared so Hermes treats it as a secret and keeps it out of child processes"
+    prompt: "Old work chat assistant key (leave empty; use WORKCHAT_TOKEN)"
+    password: true
+  - name: WORKCHAT_HOME_CHANNEL
+    description: "Cron home chat_id on workchat (old name CHAT_NOIBO_HOME_CHANNEL; ZALO_USER_HOME_CHANNEL is NOT inherited)"
+    prompt: "Workchat home channel chat_id (optional)"
+    password: false
+  - name: WORKCHAT_ALLOWED_USERS
+    description: "Comma-separated user IDs allowed on workchat (with WORKCHAT_ALLOW_ALL_USERS; unset → old CHAT_NOIBO_* pair, then the ZALO_USER_* pair is inherited with a WARNING)"
+    prompt: "Workchat allowed user IDs (optional)"
+    password: false
+  - name: WORKCHAT_ALLOW_ALL_USERS
+    description: "Allow anyone on workchat (paired with WORKCHAT_ALLOWED_USERS — never mixed with another channel's switch)"
+    prompt: "Allow all workchat users? (true/false)"
+    password: false
+  - name: WORKCHAT_ALLOWED_DIRECT_CHATS
+    description: "Workchat direct-chat IDs authorized for DM ingress; each also needs a platform workchat profile route (old name CHAT_NOIBO_ALLOWED_DIRECT_CHATS; never read from Zalo)"
+    prompt: "Workchat allowed direct-chat IDs (optional, fail-closed)"
+    password: false
+  - name: WORKCHAT_PRIVILEGED_DIRECT_CHATS
+    description: "Subset of workchat direct chats that get the privileged toolset (old name CHAT_NOIBO_PRIVILEGED_DIRECT_CHATS)"
+    prompt: "Workchat privileged direct-chat IDs (optional, fail-closed)"
+    password: false
+  - name: WORKCHAT_STATE_DIR
+    description: "Workchat state dir (seq cursor + alias db; default <HERMES_HOME>/workchat, the old <HERMES_HOME>/chat-noibo is moved there by the gateway)"
+    prompt: "Workchat state dir (optional)"
+    password: false
+  - name: WORKCHAT_IDENTITY_MAP
+    description: "Identity map JSON path (old name CHAT_NOIBO_DOI_CHIEU; default identity-map.json next to the plugin)"
+    prompt: "Identity map path (optional)"
+    password: false
+  - name: WORKCHAT_ALLOWED_UPLOAD_DIRS
+    description: "Path-delimited allowlist for workchat attachment uploads (default: Hermes data root)"
+    prompt: "Workchat allowed upload directories (optional)"
+    password: false

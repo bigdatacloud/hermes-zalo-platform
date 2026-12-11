@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "default_action": "skip",
+  "rules": [
+    {
+      "name": "direct-messages",
+      "when": {
+        "chat_types": ["dm", "direct", "user"]
+      },
+      "action": "process_reply"
+    },
+    {
+      "name": "mentions-and-replies",
+      "when": {
+        "directed": true
+      },
+      "action": "process_reply"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "_ghi_chu": [
+    "Gom ảnh theo đợt trong nhóm chat → chạy MỘT lệnh bất kỳ trên thư mục ảnh → gửi tệp lệnh tạo ra → hỏi dọn ảnh.",
+    "Bản chạy thật: <plugin>/media-batch.json (hoặc biến môi trường ZALO_MEDIA_BATCH_FILE). Thiếu / hỏng / sai phien_ban = không gom nhóm nào.",
+    "Khóa của nhóm có trong tệp này đều BẮT BUỘC, trừ: im_lang_giay (60), ttl_gio (24), dong_y_toi_da_ky_tu (30), anh_toi_da_mb (20),",
+    "thu_lai_giay ([60,180,600]), lenh_het_gio_giay (180), lech_gio (0), mau_ra ({dot}), dong_y_tu_dem ([] = chỉ nhận đúng từ khóa), bao_dang_soan (false).",
+    "dong_y_tu_dem: từ đệm được đứng cạnh từ khóa đồng ý (\"xóa ĐI\", \"ok ANH\"); từ nào khác thì không tính. Đoạn @mention được cắt trước khi xét.",
+    "bao_dang_soan: true = gõ \"đang soạn tin\" mỗi ZALO_MEDIA_BATCH_TYPING_S giây (3) trong lúc gom ảnh / dựng tệp — dành cho nhóm bị bỏ qua trước LLM.",
+    "Lệnh phải in ra MỘT dòng JSON: {\"pdfs\":[{\"file\":\"…\",\"trang\":N,\"anh\":N}],\"bo_qua\":N,\"loi\":[\"…\"]} — mỗi phần tử trong \"pdfs\" là một tệp cần gửi.",
+    "Chỗ giữ trong lenh: {anh_dir} = thư mục chứa NNN.jpg của đợt; {ra_tien_to} = đường dẫn tiền tố tệp đầu ra (nằm trong thư mục đợt).",
+    "mau_ra: thân tên tiền tố; {dot} = tên thư mục đợt (yyyymmdd-hhmmss), {gio} = yyyymmdd-hhmm lúc đợt bắt đầu (cộng lech_gio giờ).",
+    "thu_muc phải là đường dẫn tuyệt đối; mọi thao tác xóa chỉ diễn ra bên trong nó.",
+    "Chống trùng: <thu_muc>/<chat>/seen.json giữ 500 message_id ảnh gần nhất (chỉ id + mốc thời gian) để tin lấy bù sau restart không vào đợt hai lần; không bao giờ bị dọn cùng đợt.",
+    "Runner mặc định: media_batch.run_command (features/media_batch.py; tên cũ chay_lenh) — chạy lenh không qua shell, env chỉ PATH/LANG/LC_ALL/HOME/TMPDIR/TZ, lấy dòng JSON cuối của stdout.",
+    "chu: {n} = số ảnh, {p} = số trang của tệp, {k} = số ảnh bỏ qua."
+  ],
+  "phien_ban": 1,
+  "nhom": {
+    "1000000000000000001": {
+      "thu_muc": "/opt/data/tmp/media-batch",
+      "im_lang_giay": 60,
+      "ttl_gio": 24,
+      "lenh": [
+        "/usr/bin/python3",
+        "/opt/data/tools/dung-tep/build.py",
+        "--anh", "{anh_dir}",
+        "--ra", "{ra_tien_to}"
+      ],
+      "mau_ra": "tong-hop-{gio}",
+      "lech_gio": 7,
+      "lenh_het_gio_giay": 150,
+      "dong_y": ["được", "xóa", "ok", "đồng ý"],
+      "dong_y_toi_da_ky_tu": 30,
+      "dong_y_tu_dem": ["đi", "nhé", "ạ"],
+      "bao_dang_soan": true,
+      "cdn_hop_le": [".zdn.vn", ".zadn.vn", ".zalo.me", ".zaloapp.com"],
+      "anh_toi_da_mb": 20,
+      "thu_lai_giay": [60, 180, 600],
+      "chu": {
+        "gui_bao_cao": "Em gửi tệp tổng hợp {n} ảnh ({p} trang).",
+        "hoi_xoa": "Em xóa {n} ảnh đang lưu tạm được chưa ạ? Nhắn \"được\" hoặc \"xóa\"; sau 24 giờ không ai trả lời em sẽ tự xóa.",
+        "da_xoa": "Đã xóa {n} ảnh.",
+        "tu_xoa": "Đã tự xóa {n} ảnh sau 24 giờ.",
+        "loi_gui": "Em chưa gửi được tệp tổng hợp — ảnh vẫn được giữ, sẽ tự xóa sau 24 giờ.",
+        "khong_tai_duoc": "{k} ảnh không tải được."
+      }
+    }
+  }
+}

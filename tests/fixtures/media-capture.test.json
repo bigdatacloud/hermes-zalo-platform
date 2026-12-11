@@ -1,0 +1,15 @@
+{
+  "phien_ban": 1,
+  "nhom": [
+    "8000000000000000308",
+    "1000000000000000002",
+    "1000000000000000003"
+  ],
+  "profile_env": "/opt/data/profiles/tro-ly/.env",
+  "bucket": "kho-anh",
+  "url_env": "KHO_SUPABASE_URL",
+  "key_env": [
+    "KHO_SUPABASE_SERVICE_ROLE_KEY",
+    "KHO_SERVICE_ROLE_KEY"
+  ]
+}

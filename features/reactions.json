@@ -1,0 +1,11 @@
+{
+  "_ghi_chu": "Bảng cảm xúc trợ lý được thả lên tin (token <react:TÊN> hoặc <react:TÊN:MSG_ID> trong câu trả lời) = đúng 6 icon nhanh của Zalo. Bản gốc: features/reactions.json (lõi + workchat đọc); sidecar/cam-xuc.json là bản sao cho sidecar.js (TÊN -> khoá Reactions của zca-js), test ghim hai tệp giống hệt từng byte. Thêm cảm xúc = thêm cùng một dòng vào CẢ HAI tệp; khoá zca phải có trong zca-js Reactions. 'dung_khi' là gợi ý cho prompt / skill của trợ lý. 'ten_khac' = tên mô hình hay viết nhầm (vd love thay heart — tên lạ bị bỏ), adapter quy về tên chuẩn trước khi thả; một tên khác chỉ thuộc một cảm xúc.",
+  "cam_xuc": {
+    "like": { "zca": "LIKE", "ten_khac": ["thumbsup", "thumbs_up", "thich"], "chu": "👍", "dung_khi": "nhận việc, đồng ý, đã rõ" },
+    "heart": { "zca": "HEART", "ten_khac": ["love", "tim", "tha_tim"], "chu": "❤️", "dung_khi": "cảm ơn, khen, tin vui, việc tốt" },
+    "haha": { "zca": "HAHA", "ten_khac": ["laugh", "cuoi"], "chu": "😆", "dung_khi": "câu đùa, chuyện vui" },
+    "wow": { "zca": "WOW", "ten_khac": ["surprised", "ngac_nhien"], "chu": "😮", "dung_khi": "bất ngờ, con số ấn tượng" },
+    "cry": { "zca": "CRY", "ten_khac": ["sad", "buon", "khoc", "crying"], "chu": "😭", "dung_khi": "tin buồn, sự cố, chia buồn" },
+    "angry": { "zca": "ANGRY", "ten_khac": ["gian", "phan_no", "tuc_gian", "rage"], "chu": "😡", "dung_khi": "rất ít dùng — chỉ khi người gửi bày tỏ bức xúc chung, không nhằm vào người trong nhóm" }
+  }
+}

@@ -1,0 +1,788 @@
+{
+ "version": 1,
+ "default_action": "auto",
+ "rules": [
+  {
+   "name": "tro-ly-hai-report-skip",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000279"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-b-mentioned",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "800000000000000330"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-d-tagged",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000318"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "directed": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-d-silent",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000318",
+     "800000000000000330"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-chung-ask",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000314",
+     "8000000000000000327",
+     "8000000000000000319",
+     "8000000000000000311"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_text": true
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-b-anh",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000327"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": true
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-a-anh",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000319"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": true
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-c-anh",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000311"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": true
+   }
+  },
+  {
+   "name": "tro-ly-bon-nhom-chung-silent",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000314",
+     "8000000000000000327",
+     "8000000000000000319",
+     "8000000000000000311"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "tro-ly-sau-ambient-reply",
+   "when": {
+    "chat_ids": [
+     "800000000000000325"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   },
+   "action": "process_reply"
+  },
+  {
+   "name": "tro-ly-nam-directed",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "800000000000000332"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "directed": true
+   }
+  },
+  {
+   "name": "tro-ly-nam-tag-nguoi-khac",
+   "action": "process_silent",
+   "react_allowed": true,
+   "when": {
+    "chat_ids": [
+     "800000000000000332"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "text_regex": "(?:^|[\\s(\\[])@[^\\s@]"
+   }
+  },
+  {
+   "name": "tro-ly-nam-ambient-reply",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "800000000000000332"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-tag-anh-tag",
+   "action": "process_reply",
+   "strip_media": true,
+   "when": {
+    "chat_ids": [
+     "8000000000000000313",
+     "8000000000000000305",
+     "8000000000000000310",
+     "8000000000000000342"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "message_kinds": [
+     "image",
+     "video"
+    ],
+    "was_mentioned": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-tag-anh",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000313",
+     "8000000000000000305",
+     "8000000000000000310",
+     "8000000000000000342"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "message_kinds": [
+     "image",
+     "video"
+    ]
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-tag-tag",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000313",
+     "8000000000000000305",
+     "8000000000000000310",
+     "8000000000000000342"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-tag-con-lai",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000313",
+     "8000000000000000305",
+     "8000000000000000310",
+     "8000000000000000342"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "tro-ly-nam-chi-doc",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "9000000000000000407"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "work-groups-media-skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000336",
+     "8000000000000000326",
+     "8000000000000000320",
+     "8000000000000000303"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": true
+   },
+   "action": "skip"
+  },
+  {
+   "name": "work-groups-directed-text",
+   "when": {
+    "chat_ids": [
+     "8000000000000000336",
+     "8000000000000000326",
+     "8000000000000000320",
+     "8000000000000000303"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "directed": true,
+    "has_media": false,
+    "has_text": true
+   },
+   "action": "process_reply"
+  },
+  {
+   "name": "work-groups-ambient-text",
+   "when": {
+    "chat_ids": [
+     "8000000000000000336",
+     "8000000000000000326",
+     "8000000000000000320",
+     "8000000000000000303"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": false,
+    "has_text": true
+   },
+   "action": "process_silent"
+  },
+  {
+   "name": "tro-ly-ba-chi-neu-ma",
+   "when": {
+    "chat_ids": [
+     "800000000000000302"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "directed": false,
+    "has_media": false,
+    "message_kinds": [
+     "text"
+    ],
+    "text_regex": "(?i)^(?![\\s\\S]*\\?)[^\\n]*?(?:phi[eế]u\\s*\\d|#\\s*\\d)"
+   },
+   "action": "process_silent"
+  },
+  {
+   "name": "tro-ly-ba-ambient",
+   "when": {
+    "chat_ids": [
+     "800000000000000302"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   },
+   "action": "process_reply"
+  },
+  {
+   "name": "tro-ly-bay-ambient-reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000338",
+     "8000000000000000341"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   },
+   "action": "process_reply"
+  },
+  {
+   "name": "directed-text",
+   "when": {
+    "chat_ids": [
+     "8000000000000000308"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "directed": true,
+    "has_media": false,
+    "has_text": true
+   },
+   "action": "process_reply"
+  },
+  {
+   "name": "capture-only",
+   "when": {
+    "chat_ids": [
+     "8000000000000000308"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   },
+   "action": "skip"
+  },
+  {
+   "name": "nhom-g-mot-goi",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000329"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-g-mot-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000329"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-g-hai-goi",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000323"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-g-hai-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000323"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-g-ba-goi",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000337"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-g-ba-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000337"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-g-bon-goi",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000335"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-g-bon-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000335"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-f-directed",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000322",
+     "8000000000000000331"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "directed": true
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-e-tag-nguoi-khac",
+   "action": "process_silent",
+   "react_allowed": true,
+   "when": {
+    "chat_ids": [
+     "8000000000000000322"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "text_regex": "(?:^|[\\s(\\[])@[^\\s@]"
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-f-tag-nguoi-khac",
+   "action": "process_silent",
+   "react_allowed": true,
+   "when": {
+    "chat_ids": [
+     "8000000000000000322",
+     "8000000000000000331"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "text_regex": "(?:^|[\\s(\\[])@[^\\s@]"
+   }
+  },
+  {
+   "name": "tro-ly-nam-nhom-f-ambient-reply",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000322",
+     "8000000000000000331"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-h-mot-goi",
+   "action": "process_reply",
+   "reply_quote": true,
+   "reply_tag": "related",
+   "when": {
+    "chat_ids": [
+     "8000000000000000301"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-h-mot-anh",
+   "action": "process_reply",
+   "reply_quote": true,
+   "reply_tag": "related",
+   "when": {
+    "chat_ids": [
+     "8000000000000000301"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": true
+   }
+  },
+  {
+   "name": "nhom-h-mot-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000301"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-h-hai-goi",
+   "action": "process_reply",
+   "reply_quote": true,
+   "reply_tag": "related",
+   "when": {
+    "chat_ids": [
+     "8000000000000000344"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-h-hai-anh",
+   "action": "process_reply",
+   "reply_quote": true,
+   "reply_tag": "related",
+   "when": {
+    "chat_ids": [
+     "8000000000000000344"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": true
+   }
+  },
+  {
+   "name": "nhom-h-hai-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000344"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-h-ba-goi",
+   "action": "process_reply",
+   "reply_quote": true,
+   "reply_tag": "related",
+   "when": {
+    "chat_ids": [
+     "800000000000000345"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-h-ba-anh",
+   "action": "process_reply",
+   "reply_quote": true,
+   "reply_tag": "related",
+   "when": {
+    "chat_ids": [
+     "800000000000000345"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_media": true
+   }
+  },
+  {
+   "name": "nhom-h-ba-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "800000000000000345"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-k-anh-goi",
+   "action": "process_reply",
+   "strip_media": true,
+   "when": {
+    "chat_ids": [
+     "8000000000000000306"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "message_kinds": [
+     "image",
+     "video"
+    ],
+    "directed": true,
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-k-anh",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000306"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "message_kinds": [
+     "image",
+     "video"
+    ]
+   }
+  },
+  {
+   "name": "nhom-k-chu",
+   "action": "auto",
+   "react_allowed": true,
+   "when": {
+    "chat_ids": [
+     "8000000000000000306"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "has_text": true
+   }
+  },
+  {
+   "name": "nhom-k-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000306"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  },
+  {
+   "name": "nhom-i-tu-khoa-hoi",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000316"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true,
+    "has_text": true,
+    "has_media": false,
+    "text_regex": "(?is)(?=.*(?<!\\w)m[aá]y(?!\\w))(?=.*(\\?|(?<!\\w)(m[aấ]y gi[oờ]|bao gi[oờ]|khi n[aà]o|l[uú]c n[aà]o|gi[oờ] n[aà]o|c[oó] ph[aả]i|ph[aả]i kh[oô]ng|c[oó] c[aầ]n|c[aầ]n kh[oô]ng|[dđ][uư][oợ]c kh[oô]ng|kh[oô]ng [aạ]|th[eế] n[aà]o|nh[uư] n[aà]o|l[aà]m sao|t[aạ]i sao|v[iì] sao|sao [aạ])(?!\\w)))"
+   }
+  },
+  {
+   "name": "nhom-i-tu-khoa",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000316"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "text_regex": "(?i)(?<!\\w)m[aá]y(?!\\w)"
+   }
+  },
+  {
+   "name": "nhom-i-goi",
+   "action": "process_reply",
+   "when": {
+    "chat_ids": [
+     "8000000000000000316"
+    ],
+    "chat_types": [
+     "group"
+    ],
+    "was_mentioned": true,
+    "has_text": true,
+    "has_media": false
+   }
+  },
+  {
+   "name": "nhom-i-im",
+   "action": "skip",
+   "when": {
+    "chat_ids": [
+     "8000000000000000316"
+    ],
+    "chat_types": [
+     "group"
+    ]
+   }
+  }
+ ]
+}

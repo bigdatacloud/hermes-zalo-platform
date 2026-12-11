@@ -1,0 +1,7 @@
+{
+  "_notes": "Danh bạ cách gọi theo sender_id — plugin ghi `- cach_goi: …` vào khối ngữ cảnh do hệ thống xác thực; người không có trong danh bạ: trợ lý gọi nguyên tên hiển thị. Bản chạy thật: <plugin>/contact-titles.json (tên cũ cach-goi.json, khoá cũ `nguoi` vẫn đọc được; hoặc CHAT_BRIDGE_CONTACT_TITLES_FILE / ZALO_USER_CACH_GOI_FILE). Đổi file tự nạp lại, không cần restart.",
+  "people": {
+    "1000000000000000001": "anh An",
+    "1000000000000000002": "chị Bình"
+  }
+}

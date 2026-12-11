@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "default_action": "skip",
+  "rules": [
+    {
+      "name": "keep-media-out-of-models",
+      "when": {
+        "has_media": true
+      },
+      "action": "skip"
+    },
+    {
+      "name": "directed-text",
+      "when": {
+        "directed": true,
+        "has_media": false,
+        "has_text": true
+      },
+      "action": "process_reply"
+    },
+    {
+      "name": "important-ambient-text",
+      "when": {
+        "chat_types": ["group"],
+        "text_regex": "(?i)incident|outage|urgent"
+      },
+      "action": "process_silent"
+    }
+  ]
+}
