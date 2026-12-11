@@ -138,10 +138,10 @@ async def main() -> int:
     truoc = len(a.events)
     await a._process_message(m)
     ok(len(a.events) == truoc and "86430001" in a.__dict__.get("_reaction_targets", {}), "tin skip ở nhóm chỉ nhận khi tag vẫn nhớ đích thả cảm xúc")
-    # Cơ Điện: chữ không tag vẫn vào lượt im (mặc định auto)
+    # nhóm mặc định: chữ không tag vẫn vào lượt im (mặc định auto)
     truoc = len(a.events)
     await a._process_message(tin(NHOM_K, "cd-chu", "webchat", "máy in hỏng", []))
-    ok(len(a.events) == truoc + 1, "Cơ Điện: chữ vẫn tới trợ lý (mặc định)")
+    ok(len(a.events) == truoc + 1, "nhóm mặc định: chữ vẫn tới trợ lý (mặc định)")
     # nhóm được đọc ảnh (nhóm mẫu): ảnh vẫn tới trợ lý
     truoc = len(a.events)
     await a._process_message(tin(KHO, "kho-anh", "chat.photo", ANH, anh_media))
