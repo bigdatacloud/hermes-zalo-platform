@@ -129,6 +129,10 @@ python -m pytest tests/test_bot_api.py tests/test_bot_adapter.py tests/test_bot_
 Tests use fakes: no account, network or secret is needed. A few contract tests need a real Hermes install and skip themselves without it.
 Run them on Linux. Security notes and how to report a problem: [SECURITY.md](SECURITY.md).
 
+## License
+
+MIT, see [LICENSE](LICENSE). Adapted third-party code is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Credits
 
 Built on [`zca-js`](https://github.com/RFS-ADRENO/zca-js) (MIT). Parts are ported from [OpenClaw](https://github.com/openclaw/openclaw)'s `zalouser` extension

@@ -1,6 +1,7 @@
 {
   "name": "@bigdatacloud/hermes-zalo-platform",
   "version": "0.17.0",
+  "license": "MIT",
   "private": true,
   "description": "Hermes Zalo all-in-one: isolated personal zca-js and official Bot API transports",
   "type": "commonjs",
