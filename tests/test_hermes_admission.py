@@ -7,6 +7,7 @@ không chạm tới cổng này. Hermes < 1.0 (không có session_envelope): cá
 Chạy trong container Hermes: python tests/test_hermes_admission.py
 """
 import asyncio
+import base64
 import importlib.util
 import json
 import os
@@ -38,6 +39,8 @@ NHOM2 = "8000000000000000326"
 NHOM3 = "8000000000000000777"     # nhóm trả lời cả tin không tag
 QUAN_TRI = "9000000000000000009"
 DM = "9000000000000000001"
+TEP = {"/anh.png": base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
+       "/so-lieu.csv": b"ma,so\nM-trongtep,1\n"}
 dem = {"pass": 0, "fail": 0}
 
 
@@ -54,6 +57,12 @@ class MoHinh(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if self.path in TEP:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.end_headers()
+            self.wfile.write(TEP[self.path])
+            return
         self._json({"data": [{"id": "gia", "object": "model"}]})
 
     def _json(self, d):
@@ -69,6 +78,7 @@ class MoHinh(BaseHTTPRequestHandler):
         ma = sorted(set(re.findall(r"M-\w+", json.dumps(cuoi))))
         if "messages" in req:
             self.server.goi.append(ma)
+            self.server.chu.append(json.dumps(cuoi, ensure_ascii=False))
         time.sleep(self.TRE)
         chu = "TRA-LOI " + " ".join(ma)
         goc = {"id": "c1", "model": "gia", "created": 1}
@@ -104,6 +114,12 @@ def tin(mid, sender, text, tag=False, chat=NHOM, loai="group", **kw):
     return {"chat_id": chat, "chat_type": loai, "group_name": "Nhóm" if loai == "group" else "", "sender_id": sender,
             "sender_name": f"Người {sender}", "message_id": mid, "msg_type": "webchat", "text": text, "media": [], "is_self": False,
             "was_mentioned": tag, "implicit_mention": False, "quote": None, **kw}
+
+
+def co_tep(may, ten, mime):
+    url = f"http://127.0.0.1:{may.server_port}/{ten}"
+    return {"msg_type": "chat.photo" if mime.startswith("image/") else "share.file",
+            "media": [{"type": "link", "url": url, "fetch": "bridge", "name": ten, "mime": mime, "size": len(TEP["/" + ten])}]}, url
 
 
 async def cho(dk, han=25.0):
@@ -165,7 +181,7 @@ async def dung(may):
     def da_goi(ma):
         return any(ma in x for x in may.goi)
 
-    return types.SimpleNamespace(a=a, k=k, co=co, da_goi=da_goi, moi=moi, runner=runner)
+    return types.SimpleNamespace(a=a, k=k, co=co, da_goi=da_goi, moi=moi, runner=runner, module=module)
 
 
 async def chay(may):
@@ -243,6 +259,25 @@ async def chay(may):
     await a._process_message(tin("114", "22", "@trợ lý M-b7", tag=True))
     ok(await cho(lambda: co(NHOM, "M-b7")), f"gộp tin của một người, có tag → được trả lời ({k.gui(NHOM)[-3:]})")
 
+    # 7. ảnh, tệp, tin thoại, trích tin: bản ghi bền nhận được và nội dung tới mô hình
+    for mid, ten, mime, ma in (("120", "anh.png", "image/png", "M-anh"), ("121", "so-lieu.csv", "text/csv", "M-tepden")):
+        them, url = co_tep(may, ten, mime)
+        await a._process_message(tin(mid, "11", f"xem giúp {ma}\n{url}", chat=DM, loai="dm", **them))
+        ok(await cho(lambda: co(DM, ma)), f"tin có {ten} → có câu trả lời ({k.gui(DM)[-1:]})")
+        thay = [c for c in may.chu if ma in c]
+        ok(any(ten.split(".")[0] in c or "image" in c for c in thay) and not any(url in c for c in thay), f"{ten}: mô hình được giao tệp, không phải liên kết ({[c[:420] for c in thay]})")
+    am = HOME / "thoai.ogg"
+    am.write_bytes(b"OggS" + bytes(200))
+
+    async def tai_thoai(url, ext=".ogg"):
+        return str(am)
+    d.module._cache_audio_from_url = tai_thoai
+    await a._process_message(tin("122", "11", "ghi chú M-thoai", chat=DM, loai="dm", msg_type="chat.voice", media=[{"type": "link", "url": "https://x.test/a.ogg"}]))
+    ok(await cho(lambda: co(DM, "M-thoai")), f"tin thoại → có câu trả lời ({k.gui(DM)[-1:]})")
+    await a._process_message(tin("123", "11", "@trợ lý M-trich", tag=True, quote={"owner_id": "15", "msg": "câu gốc M-goc", "message_id": "106", "global_msg_id": "106"}))
+    ok(await cho(lambda: co(NHOM, "M-trich")) and any("M-goc" in c and "M-trich" in c for c in may.chu), "tin trích tin khác → trả lời, mô hình thấy câu được trích")
+    await cho(lambda: not a._active_sessions, 10)
+
     loi = [t for c in (NHOM, DM) for t in k.gui(c) if "refused" in t or "invalid_params" in t or "Sorry" in t]
     ok(not loi, f"không câu từ chối / lỗi nào của Hermes ra chat ({loi})")
     await cho(lambda: not a._active_sessions, 10)
@@ -254,7 +289,9 @@ async def chet_giua_chung(may):
     await d.a._process_message(tin("201", "31", "@trợ lý M-matco tổng hợp giúp", tag=True))
     await d.a._process_message(tin("202", "32", "chuyện riêng M-matim", chat=NHOM2))
     await d.a._process_message(tin("205", "33", "hỏi không tag M-mathoi", chat=NHOM3))
-    await cho(lambda: all(d.da_goi(m) for m in ("M-matco", "M-matim", "M-mathoi")), 20)
+    them, url = co_tep(may, "anh.png", "image/png")
+    await d.a._process_message(tin("208", "11", f"đọc ảnh M-matanh\n{url}", chat=DM, loai="dm", **them))
+    await cho(lambda: all(d.da_goi(m) for m in ("M-matco", "M-matim", "M-mathoi", "M-matanh")), 20)
     await d.a._process_message(tin("206", "34", "hỏi tiếp M-chohoi", chat=NHOM3))     # đang xếp hàng sau lượt sắp mất
     await d.a._process_message(tin("207", "35", "chuyện riêng M-choim", chat=NHOM2))
     await asyncio.sleep(0.2)
@@ -277,7 +314,7 @@ async def sau_khi_chet(may):
            if o.get("op") == "send" and "ngắt giữa chừng" in str(o.get("message"))), "câu nhắn trích đúng tin bị lỡ")
     ok(not k.gui(NHOM2), f"nhóm có lượt IM bị lỡ: không nhắn gì vào nhóm ({k.gui(NHOM2)})")
     bao = k.gui(QUAN_TRI)
-    ok(len(bao) == 1 and "3/3" in bao[0] and "M-matco" in bao[0], f"quản trị nhận đúng một cảnh báo gộp ({bao})")
+    ok(len(bao) == 1 and "4/4" in bao[0] and "M-matco" in bao[0], f"quản trị nhận đúng một cảnh báo gộp ({bao})")
     ok(not any("paused" in t or "discard" in t for c in (NHOM, NHOM2, QUAN_TRI) for t in k.gui(c)), "không câu tiếng Anh nào của Hermes ra chat")
     ok(sum("M-matco" in x and "M-moi" not in x for x in may.goi) == 0, f"lượt mất KHÔNG chạy lại ({may.goi})")
     n3 = k.gui(NHOM3)
@@ -289,6 +326,8 @@ async def sau_khi_chet(may):
     # tin phát lại (xử lý bù) cùng mã với lượt đã mất: Hermes không được coi là gửi trùng
     await a._process_message(tin("201", "31", "@trợ lý M-phatlai tổng hợp giúp", tag=True, _xu_ly_bu="thử", _xu_ly_bu_lan=1))
     ok(await cho(lambda: d.co(NHOM, "M-phatlai")), "tin phát lại cùng mã vẫn tới trợ lý")
+    ok(len([t for t in k.gui(DM) if "ngắt giữa chừng" in t and "M-matanh" in t and "http" not in t]) == 1, f"lượt có ảnh bị mất: người hỏi được nhắn gửi lại ({k.gui(DM)})")
+    n_dm = len(k.gui(DM))
     # câu "không nhận được tin": nhóm im, quản trị được báo; chat riêng nhận câu tiếng Việt
     n = len(k.gui(QUAN_TRI))
     cau = "⚠️ Hermes refused this message (invalid_params), so it was not saved or answered. Ask the operator to check gateway.log."
@@ -298,13 +337,13 @@ async def sau_khi_chet(may):
     await a.send(DM, cau)
     ok(len(k.gui(NHOM)) == truoc and len(k.gui(QUAN_TRI)) == n + 2 and "không vào được trợ lý" in k.gui(QUAN_TRI)[-1],
        f"tin bị từ chối: quản trị được báo một lần mỗi chat ({k.gui(QUAN_TRI)[n:]})")
-    ok(len(k.gui(DM)) == 1 and "Hermes" not in k.gui(DM)[0] and "nhắn lại" in k.gui(DM)[0], f"chat riêng nhận câu tiếng Việt ({k.gui(DM)})")
+    ok(len(k.gui(DM)) == n_dm + 1 and "Hermes" not in k.gui(DM)[-1] and "nhắn lại" in k.gui(DM)[-1], f"chat riêng nhận câu tiếng Việt ({k.gui(DM)})")
 
 
 def main() -> int:
     pha = os.environ.get("THU_PHA", "")
     may = ThreadingHTTPServer(("127.0.0.1", 0), MoHinh)
-    may.goi = []
+    may.goi, may.chu = [], []
     threading.Thread(target=may.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{may.server_port}/v1"
     os.environ["OPENAI_BASE_URL"] = url
