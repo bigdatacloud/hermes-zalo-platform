@@ -105,7 +105,7 @@ async def main() -> int:
                 ok("máy này hỏng gì" in ev.text, f"{chat} {loai}: giữ chú thích của người gửi")
                 ok(module.MEDIA_STRIPPED_PREFIX in ev.text, f"{chat} {loai}: báo trợ lý tệp không được đưa vào")
                 ok(ev.media_urls == [], f"{chat} {loai}: không tệp nào trong media_urls")
-                ok(ev.metadata.get("zalo_reply_allowed") is True, f"{chat} {loai}: lượt được trả lời")
+                ok(a._turn_record(ev)["reply_allowed"] is True and not getattr(ev, "metadata", None), f"{chat} {loai}: lượt được trả lời")
     # tệp ảnh có trích tin trợ lý — chỉ tên tệp là chữ: dù tới trợ lý cũng KHÔNG có đường dẫn nào tới mô hình
     truoc = len(a.events)
     await a._process_message(tin(NHOM_L, "g1-tepanh-q", "share.file", "IMG_9.jpg\n" + TEP_ANH, tep_anh, quote_bot=True,

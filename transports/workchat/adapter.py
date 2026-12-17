@@ -66,6 +66,7 @@ SHARED_FEATURE_ENV = {
 # ZALO_USER_PRIVILEGED_DIRECT_CHATS khi tên của kênh không cho chat nào (như bản cũ) — cũng báo "inherited env".
 _LEGACY_ENV_PREFIX = "CHAT_NOIBO"
 _INHERITED_ENV_PREFIX = "ZALO_USER"
+_NEVER_INHERIT = frozenset({"HOME_CHANNEL"})   # mã chat của Zalo không có nghĩa ở kênh này
 _OWN_ENV_ONLY = frozenset({"ALLOWED_DIRECT_CHATS", "PRIVILEGED_DIRECT_CHATS"})
 # Cổng quyền của Hermes: danh sách người dùng + công tắc "cho mọi người" — Hermes đọc HAI biến theo tên register() đưa (_authz_env_names:
 # đóng an toàn, không ghép danh sách của kênh với công tắc mở của Zalo). Adapter đọc cùng tên đó (_platform_env) → plugin và Hermes thấy
@@ -142,7 +143,7 @@ class WorkchatAdapter(_core.ChatAdapter):
             _warn_once("env", old, key)
             return os.environ[old]
         inherited = f"{_INHERITED_ENV_PREFIX}_{name}"
-        if inherited in os.environ:
+        if name not in _NEVER_INHERIT and inherited in os.environ:
             _warn_inherited(inherited, key)
             return os.environ[inherited]
         return default

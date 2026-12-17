@@ -132,11 +132,12 @@ def mo(handler):
     return a
 
 
-def su_kien(chat, chat_type, reply_allowed, reply_expected, mid="1"):
+def su_kien(a, chat, chat_type, reply_allowed, reply_expected, mid="1"):
     src = types.SimpleNamespace(chat_id=chat, chat_type=chat_type, thread_id=None)
-    ev = DummyEvent(text="tin", source=src, message_id=mid, metadata={"zalo_reply_allowed": reply_allowed})
+    ev = DummyEvent(text="tin", source=src, message_id=mid)
     if reply_expected is not None:
         ev.reply_expected = reply_expected
+    a._register_turn(ev, reply_allowed=reply_allowed, turn={"a": id(a), "chat": chat, "mid": mid, "react": False, "quote": False, "tags": [], "da_ap": False})
     return ev
 
 
@@ -150,7 +151,7 @@ async def ca_danh_gia_roi_im():
         await lam_viec()
         return None
     a = mo(handler)
-    await a._process_message_background(su_kien(NHOM, "group", True, False), "s1")
+    await a._process_message_background(su_kien(a, NHOM, "group", True, False), "s1")
     ok(a._sidecar.go() == [], f"lượt đánh giá rồi im: 0 lần gõ — có {len(a._sidecar.go())}")
 
 
@@ -160,7 +161,7 @@ async def ca_danh_gia_roi_tra_loi_mot_tin():
         await lam_viec()
         return "câu trả lời"
     a = mo(handler)
-    await a._process_message_background(su_kien(NHOM, "group", True, False), "s1")
+    await a._process_message_background(su_kien(a, NHOM, "group", True, False), "s1")
     ok(a._sidecar.go("truoc") == [], f"lượt đánh giá: không gõ trước tin — có {len(a._sidecar.go('truoc'))}")
     ok(any(o[0] == "send" for o in a._sidecar.ops), "câu trả lời vẫn được gửi")
 
@@ -173,7 +174,7 @@ async def ca_danh_gia_roi_noi_giua_luot():
         await lam_viec(0.3)
         return None
     a = mo(handler)
-    await a._process_message_background(su_kien(NHOM, "group", True, False), "s1")
+    await a._process_message_background(su_kien(a, NHOM, "group", True, False), "s1")
     ok(a._sidecar.go("truoc") == [], f"trước tin đầu: 0 lần gõ — có {len(a._sidecar.go('truoc'))}")
     ok(len(a._sidecar.go("sau")) >= 2, f"sau tin đầu: gõ lại — có {len(a._sidecar.go('sau'))}")
 
@@ -187,7 +188,7 @@ async def ca_cam_xuc_khong_mo_go():
         return None
     a = mo(handler)
     a._send_reactions = lambda chat, cx: asyncio.sleep(0, result=[])
-    await a._process_message_background(su_kien(NHOM, "group", True, False), "s1")
+    await a._process_message_background(su_kien(a, NHOM, "group", True, False), "s1")
     ok(a._sidecar.go() == [], f"chỉ thả cảm xúc: vẫn 0 lần gõ — có {len(a._sidecar.go())}")
 
 
@@ -196,7 +197,7 @@ async def ca_co_tag_giu_nhu_cu():
         await lam_viec()
         return "trả lời"
     a = mo(handler)
-    await a._process_message_background(su_kien(NHOM, "group", True, True), "s1")
+    await a._process_message_background(su_kien(a, NHOM, "group", True, True), "s1")
     ok(len(a._sidecar.go("truoc")) >= 3, f"nhóm có tag: gõ suốt lượt như cũ — có {len(a._sidecar.go('truoc'))}")
 
 
@@ -205,7 +206,7 @@ async def ca_dm_giu_nhu_cu():
         await lam_viec()
         return "trả lời"
     a = mo(handler)
-    await a._process_message_background(su_kien(DM, "dm", True, True), "s1")
+    await a._process_message_background(su_kien(a, DM, "dm", True, True), "s1")
     ok(len(a._sidecar.go("truoc")) >= 3, f"DM: gõ suốt lượt như cũ — có {len(a._sidecar.go('truoc'))}")
 
 
@@ -221,7 +222,7 @@ async def ca_noi_bo_khong_thua_huong():
     hold = module._TURN_TYPING.set({"a": id(a), "chat": NHOM, "giu": True, "bo": 0, "mo": False})   # ngữ cảnh thừa hưởng từ lượt trước
     try:
         ev = DummyEvent(text="kanban xong", source=types.SimpleNamespace(chat_id=NHOM, chat_type="group", thread_id=None),
-                        message_id=None, metadata={}, internal=True)
+                        message_id=None, internal=True)
         await a._process_message_background(ev, "s1")
     finally:
         module._TURN_TYPING.reset(hold)
@@ -240,11 +241,11 @@ async def ca_lien_tiep_hai_chieu():
         n1 = len(a._sidecar.go())
         await a._process_message_background(sau, "s1")
         return n1, len(a._sidecar.go()) - n1
-    n1, n2 = await asyncio.create_task(chuoi(su_kien(NHOM, "group", True, False), su_kien(NHOM, "group", True, True, "2")))
+    n1, n2 = await asyncio.create_task(chuoi(su_kien(a, NHOM, "group", True, False), su_kien(a, NHOM, "group", True, True, "2")))
     ok(n1 == 0 and n2 >= 2, f"đánh giá → có tag: lượt 1 không gõ, lượt 2 gõ — {n1}, {n2}")
     a2 = mo(handler)
     a = a2
-    n1, n2 = await asyncio.create_task(chuoi(su_kien(NHOM, "group", True, True), su_kien(NHOM, "group", True, False, "2")))
+    n1, n2 = await asyncio.create_task(chuoi(su_kien(a, NHOM, "group", True, True), su_kien(a, NHOM, "group", True, False, "2")))
     ok(n1 >= 2 and n2 == 0, f"có tag → đánh giá: lượt 1 gõ, lượt 2 không gõ — {n1}, {n2}")
 
 
@@ -256,7 +257,7 @@ async def ca_cong_tac_always():
     module._core.TYPING_UNADDRESSED = "always"
     try:
         a = mo(handler)
-        await a._process_message_background(su_kien(NHOM, "group", True, False), "s1")
+        await a._process_message_background(su_kien(a, NHOM, "group", True, False), "s1")
     finally:
         module._core.TYPING_UNADDRESSED = goc
     ok(len(a._sidecar.go()) >= 3, f"công tắc always: hành vi cũ (gõ suốt lượt) — có {len(a._sidecar.go())}")
@@ -294,7 +295,7 @@ async def ca_log_dong_tom_tat():
         return None
     try:
         a = mo(handler)
-        await a._process_message_background(su_kien(NHOM, "group", True, False), "s1")
+        await a._process_message_background(su_kien(a, NHOM, "group", True, False), "s1")
     finally:
         module.logger.removeHandler(bat)
     dong = [d for d in bat.dong if "typing giữ" in d]

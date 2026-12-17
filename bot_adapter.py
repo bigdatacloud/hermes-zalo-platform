@@ -415,6 +415,11 @@ class ZaloBotAdapter(BasePlatformAdapter):
     def enforces_own_access_policy(self):
         return True
 
+    @property
+    def authorization_is_upstream(self):
+        """Như ChatAdapter (core/adapter.py): Hermes >= 1.0 chỉ nhận cờ này ở lần kiểm quyền lúc ghi bản ghi bền."""
+        return self._group_policy == self._dm_policy == 'allowlist'
+
 
 async def _standalone_send(pconfig, chat_id, message, *, thread_id=None, media_files=None, force_document=False):
     token = _token()

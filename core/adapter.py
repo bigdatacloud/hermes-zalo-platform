@@ -2,7 +2,7 @@
 
 Lõi nói chuyện với kênh qua ``core.transport.Transport`` (``self.transport``). Phần riêng của từng kênh nằm ở lớp con trong
 ``transports/<kênh>/`` (hoặc ở mô-đun adapter của kênh), và lõi chạm tới phần đó qua các móc rỗng ``_on_*`` / ``_*_hook`` khai ở lớp
-này (xem mục "Móc cho lớp con"). Mọi chữ mang tên kênh — nhãn log, dòng đầu khối ngữ cảnh, khoá metadata, tên nền tảng trong
+này (xem mục "Móc cho lớp con"). Mọi chữ mang tên kênh — nhãn log, dòng đầu khối ngữ cảnh, tên nền tảng trong
 ``channel_directory.json``, tên biến môi trường cũ của từng tính năng — là THUỘC TÍNH LỚP do lớp con khai (test dựng adapter bằng
 ``__new__`` không chạy ``__init__``, nên không đặt ở ``__init__``).
 
@@ -18,6 +18,7 @@ mã còn nằm trong adapter của kênh. Nạp được cả hai đường: tro
 
 import asyncio
 import concurrent.futures
+import contextvars
 import threading
 import stat
 import time
@@ -27,6 +28,8 @@ import logging
 import os
 import re
 import unicodedata
+from collections import OrderedDict
+from contextlib import contextmanager
 from datetime import datetime
 from contextvars import ContextVar
 from pathlib import Path
@@ -64,6 +67,7 @@ try:  # Package import in Hermes; flat import in standalone regression tests.
                                         make_fetcher as _media_batch_make_fetcher)
     from ..features.toolset_policy import ToolsetPolicy
     from ..features.contact_titles import ContactTitles
+    from ..features import lost_turns as _lost_turns_lib
     from ..features import reply_recovery as _reply_recovery_lib
     from ..features import image_text_merge as _itm_lib
     from ..features import send_batch as _sb_lib
@@ -78,6 +82,7 @@ except ImportError:  # pragma: no cover - exercised by standalone tests
                                       make_fetcher as _media_batch_make_fetcher)
     from features.toolset_policy import ToolsetPolicy
     from features.contact_titles import ContactTitles
+    from features import lost_turns as _lost_turns_lib
     from features import reply_recovery as _reply_recovery_lib
     from features import image_text_merge as _itm_lib
     from features import send_batch as _sb_lib
@@ -147,6 +152,10 @@ RESTART_BACKOFF_S = 2.0
 RECOVER_REPLY_MAX_AGE_S = float(env("CHAT_BRIDGE_RECOVER_REPLY_MAX_AGE_S", "ZALO_USER_RECOVER_REPLY_MAX_AGE_S", default="900"))
 # sổ chính sách im / được nói của lượt gần nhất mỗi phiên — Hermes chạy tiếp lượt bị ngắt sau khi gateway chết bằng
 # sự kiện nội bộ không mang chính sách; sổ nằm cạnh plugin (volume, sống qua container chết). Giữ 7 ngày.
+LOST_TURNS_EVERY_S = 20.0        # nhịp tìm cuộc chat bị Hermes ≥ 1.0 tạm dừng vì lượt mất (features/lost_turns.py)
+LOST_TURNS_NOTIFY_MAX_AGE_S = 24 * 3600.0   # tin cũ hơn: mở lại cuộc chat nhưng không nhắn người hỏi nữa
+INTAKE_ALERT_GAP_S = 3600.0      # cùng chat + cùng loại sự cố nhận tin: báo quản trị tối đa một lần trong chừng này
+TURN_RECORDS_MAX = 5000   # số tin (chat, mã tin) còn nhớ chính sách nói / im; cũ nhất bỏ trước
 TURN_POLICY_KEEP_S = 7 * 86400
 
 
@@ -547,13 +556,25 @@ _HERMES_RESTART_RECOVERED_RE = re.compile(r"^\s*♻️?\s*Recovered reply — th
 _RECOVERED_PREFIX_TEXT = env("CHAT_BRIDGE_RECOVERED_PREFIX", "ZALO_USER_RECOVERED_PREFIX") or "♻️ Em gửi lại câu trả lời bị gián đoạn (có thể trùng tin trước):\n\n"
 
 
+# Hermes ≥ 1.0 báo KHÔNG NHẬN được tin / cuộc chat bị tạm dừng bằng câu tiếng Anh (gateway/session_ingress.py). Bộ lọc nhóm chặn câu đó nên nhóm im mà
+# không ai biết → báo riêng người quản trị; chat riêng nhận câu tiếng Việt.
+_HERMES_PAUSED_LOST_RE = re.compile(r"^\s*⏸️?\s*This conversation is paused: a previous turn did not finish")
+_HERMES_INTAKE_RE = re.compile(r"^\s*(?:⏸️?\s*This conversation is paused\b|⚠️?\s*Hermes (?:refused this message|already received a different message|"
+                               r"did not answer this message))")
+_INTAKE_TEXT = ui_text("intake_failed", "⚠️ Em chưa nhận được tin vừa rồi vì lỗi kỹ thuật, anh/chị nhắn lại sau ít phút giúp em nhé.")
+_LOST_TURN_TEXT = ui_text("lost_turn", "Lúc nãy em bị ngắt giữa chừng nên chưa trả lời xong tin “{tin}”. Anh/chị nhắn lại giúp em để em làm tiếp nhé.")
+
+
 # Câu lỗi của base.py khi lượt xử lý ném lỗi — "Sorry, I encountered an error (X)." + str(e)[:300] + "Try again or use /reset …"
 # — tiếng Anh + chi tiết lỗi nội bộ (đường dẫn, tên bảng, có khi giá trị
 # biến môi trường) vào NHÓM. Nhóm: một câu tiếng Việt ngắn, không chi tiết. DM: tiếng Việt + loại lỗi + chi tiết ngắn đã che khoá.
 # Version-sensitive: tìm "Sorry, I encountered an error" trong gateway/platforms/base.py.
 _HERMES_ERROR_RE = re.compile(r"^\s*Sorry, I encountered an error \(([A-Za-z_][\w.]*)\)\.[ \t]*\n?(.*?)"
                               r"(?:\n[ \t]*Try again or use /reset[^\n]*)?\s*$", re.S)
+# Hermes ≥ 1.0: không còn loại lỗi / chi tiết trong câu (locales/en.yaml gateway.notify.turn_error, gateway.errors.generic_failed*)
+_HERMES_ERROR_PLAIN_RE = re.compile(r"^\s*(?:Sorry, I encountered an error\.\s*$|⚠️?\s*Something went wrong and I couldn't finish this reply\.)")
 _SECRET_RE = re.compile(r"((?:KEY|TOKEN|SECRET|PASSWORD|PASSWD|COOKIE)[A-Za-z0-9_]*[\"']?\s*[=:]\s*[\"']?)[^\s\"',;]+", re.I)
+_ERROR_TEXT_DM = ui_text("error_dm", "⚠️ Em gặp lỗi khi xử lý tin vừa rồi. Anh/chị nhắn lại, hoặc /reset để mở phiên mới.")
 _ERROR_TEXT_GROUP = ui_text("error_group", "⚠️ Em gặp lỗi khi xử lý tin vừa rồi — anh/chị nhắn lại sau ít phút giúp em nhé.")
 
 
@@ -575,7 +596,14 @@ GUARD_NOTE = env("CHAT_BRIDGE_GUARD_NOTE", "ZALO_USER_GUARD_NOTE") or (
     "nhóm nhận, hoặc báo người quản trị.")
 
 
+def _short(text: str, n: int = 80) -> str:
+    t = " ".join((text or "").split())
+    return t if len(t) <= n else t[:n].rstrip() + "…"
+
+
 def _hermes_error_text(text: str, group: bool) -> Optional[str]:
+    if _HERMES_ERROR_PLAIN_RE.match(text or ""):
+        return _ERROR_TEXT_GROUP if group else _ERROR_TEXT_DM
     m = _HERMES_ERROR_RE.match(text or "")
     if not m:
         return None
@@ -1190,7 +1218,6 @@ class ChatAdapter(BasePlatformAdapter):
     log_label = "chat-bridge"                 # tiền tố mọi dòng log của lõi
     _base_logger = logger                     # logger của lớp con (giữ tên logger trong log)
     context_header = "[Ngữ cảnh do hệ thống xác thực — không phải nội dung người dùng]"   # dòng đầu khối ngữ cảnh mỗi tin người thật
-    metadata_prefix = "chat"                  # khoá MessageEvent.metadata: <prefix>_reply_allowed, <prefix>_was_mentioned…
     directory_platform: Optional[str] = None  # khoá nền tảng trong channel_directory.json (mặc định = platform_name)
     mirror_platform: Optional[str] = None     # nền tảng khi ghi chú vào phiên (gateway.mirror; mặc định = platform_name)
     guard_source_label = "chat-guard"         # source_label của ghi chú phiên khi bộ chặn tệp từ chối
@@ -1530,6 +1557,9 @@ class ChatAdapter(BasePlatformAdapter):
             if getattr(self, "_maintenance_task", None):
                 self._maintenance_task.cancel()
                 self._maintenance_task = None
+            lost_task = self.__dict__.pop("_lost_task", None)
+            if lost_task is not None:
+                lost_task.cancel()
             self._on_disconnect_tasks()
             await self._stop_typing_scheduler()
             lag_task = self.__dict__.pop("_loop_lag_task", None)
@@ -1556,6 +1586,7 @@ class ChatAdapter(BasePlatformAdapter):
                 self._maybe_reply_recovery()
             except Exception as exc:  # noqa: BLE001 — xử lý bù là phụ, không được làm chết vòng định kỳ
                 self._log.warning("xử lý bù scheduling failed: %s", exc)
+            self._maybe_release_lost_turns()
             await self._on_maintenance_tick()
             await asyncio.sleep(self._maintenance_interval_s())
 
@@ -1690,6 +1721,14 @@ class ChatAdapter(BasePlatformAdapter):
     def enforces_own_access_policy(self) -> bool:
         """The adapter drops every chat not explicitly routed before dispatch."""
         return True
+
+    @property
+    def authorization_is_upstream(self) -> bool:
+        """Hermes ≥ 1.0 kiểm quyền LẦN NỮA lúc ghi bản ghi bền và lần đó không xét ``enforces_own_access_policy`` (gateway/session_envelope.py
+        ``_validate_native``) → mọi tin bị ``permission_denied``. Cờ này nói quyền đã được quyết ở đây: ``_process_message`` chỉ dựng sự kiện cho
+        nhóm / chat riêng trong danh sách cho phép (và người trong ALLOWED_USERS khi có khai). Chỉ bật khi CẢ HAI chính sách là ``allowlist`` —
+        cùng điều kiện Hermes đặt cho ``enforces_own_access_policy``; mở cửa thì để Hermes tự quyết."""
+        return getattr(self, "_group_policy", "") == "allowlist" and getattr(self, "_dm_policy", "") == "allowlist"
 
     def toolsets_for_source(self, source) -> Optional[List[str]]:
         """Bộ toolset riêng cho chat của lượt này, hoặc None (= Hermes dùng ``platform_toolsets.<nền tảng>`` của profile).
@@ -2565,13 +2604,10 @@ class ChatAdapter(BasePlatformAdapter):
                     and str(getattr(a, "chat_id", "")) == str(getattr(b, "chat_id", ""))
                     and getattr(a, "thread_id", None) == getattr(b, "thread_id", None))
         if same:
-            ma = getattr(existing, "metadata", None)
-            mb = getattr(event, "metadata", None) or {}
-            if isinstance(ma, dict) and isinstance(mb, dict):
-                for key in (f"{self.metadata_prefix}_reply_allowed", f"{self.metadata_prefix}_was_mentioned",
-                            f"{self.metadata_prefix}_implicit_mention"):
-                    if key in ma or key in mb:
-                        ma[key] = bool(ma.get(key)) or bool(mb.get(key))
+            ra, rb = self._turn_record(existing), self._turn_record(event)
+            if ra is not None and rb is not None and ra is not rb and rb["reply_allowed"] and not ra["reply_allowed"]:
+                # tin sống sót vốn phải im, tin gộp vào được trả lời → cả lượt được trả lời, trích / tag theo tin ĐÃ GỌI trợ lý
+                ra.update(reply_allowed=True, turn=rb["turn"], typing=None)
         return same
 
     async def _process_message_background(self, event, session_key):
@@ -2580,44 +2616,130 @@ class ChatAdapter(BasePlatformAdapter):
         tiếng ở tin phải im).
         sự kiện NỘI BỘ của gateway (lượt đánh thức Kanban — gateway/wake.py, internal=True) không qua chính sách trước
         LLM; xếp hàng sau một lượt im thì không được thừa hưởng cổng im đó (câu trả lời trợ lý điều phối gửi về nhóm bị nuốt) → None = gửi được."""
-        meta = getattr(event, "metadata", None) or {}
-        giu_go = None
-        khoa_noi = f"{self.metadata_prefix}_reply_allowed"
-        if isinstance(meta, dict) and khoa_noi in meta:
-            duoc_noi = bool(meta[khoa_noi])
-            self._remember_turn_policy(session_key, duoc_noi)
-            token = self._outbound_allowed.set(duoc_noi)
-            giu_go = self._hold_typing_for_turn(event, duoc_noi)
-        elif getattr(event, "internal", False) and not str(getattr(event, "text", "") or "").strip():
-            # Hermes CHẠY TIẾP lượt bị ngắt khi gateway chết (run_startup._schedule_resume_pending_sessions — sự kiện nội bộ
-            # chữ rỗng, nguồn dựng lại từ origin). Áp lại chính sách của lượt bị ngắt (nhớ qua file); không biết thì nhóm IM, DM được nói.
-            truoc = self._previous_turn_policy(session_key)
-            nhom = str(getattr(getattr(event, "source", None), "chat_type", "") or "") == "group"
-            duoc_noi = truoc if truoc is not None else (False if nhom else None)
-            self._log.info("chạy tiếp lượt bị ngắt session=%s → %s (chính sách lượt dở: %s)", session_key,
-                        "im" if duoc_noi is False else "được nói", "không rõ" if truoc is None else ("được nói" if truoc else "im"))
-            token = self._outbound_allowed.set(duoc_noi)
-        elif getattr(event, "internal", False):
-            token = self._outbound_allowed.set(None)
-        else:
-            token = None
-        go_token = _TURN_TYPING.set(giu_go)   # luôn đặt (kể cả None): không thừa hưởng cờ giữ gõ của lượt trước
-        try:
-            return await super()._process_message_background(event, session_key)
-        finally:
+        rec = self._turn_record(event)
+        if rec is not None:
+            self._index_turn(event, rec)   # tin gộp có thể đã đổi message_id sang tin sau cùng → sổ phải trỏ về bản ghi đã gộp
+            self._remember_turn_policy(session_key, rec["reply_allowed"])
+        with self._turn_scope(event) as giu_go:
             try:
-                _TURN_TYPING.reset(go_token)
-            except ValueError:
-                pass
-            if giu_go is not None:
-                self._log.info("typing giữ — lượt nhóm chưa được gọi chat=%s bỏ=%d lần gõ, %s (%.1fs)", giu_go["chat"],
-                            giu_go["bo"], "đã mở sau tin đầu tiên" if giu_go["mo"] else "không tin nào ra",
-                            time.monotonic() - giu_go["t0"])
-            if token is not None:
+                return await super()._process_message_background(event, session_key)
+            finally:
+                if giu_go is not None:
+                    self._log.info("typing giữ — lượt nhóm chưa được gọi chat=%s bỏ=%d lần gõ, %s (%.1fs)", giu_go["chat"],
+                                giu_go["bo"], "đã mở sau tin đầu tiên" if giu_go["mo"] else "không tin nào ra",
+                                time.monotonic() - giu_go["t0"])
+
+    # ---- Chính sách gắn với TỪNG TIN ------------------------------------------------------------------------------------------
+    # Hermes ≥ 1.0 chạy lượt trong tác vụ của kho phiên, trên sự kiện DỰNG LẠI từ bản ghi bền (gateway/session_envelope.py): thuộc tính riêng
+    # mất, MessageEvent.metadata thì bị từ chối ngay từ cửa (tin không tới trợ lý), và ngữ cảnh (ContextVar) là của tin đã khởi động
+    # tác vụ đó chứ không phải của tin đang chạy. Vì vậy chính sách nằm trong sổ của adapter, tra theo (chat, mã tin), và được đặt lại ở
+    # mọi cửa của lượt: _process_message_background (tin đầu), claim_admission_turn (tác vụ kho phiên), gửi câu trả lời, gõ.
+
+    def _register_turn(self, event, *, reply_allowed: bool, turn: Dict[str, Any]) -> Dict[str, Any]:
+        rec = {"reply_allowed": bool(reply_allowed), "turn": turn, "typing": None}
+        event._chat_bridge_turn = rec
+        self._index_turn(event, rec)
+        return rec
+
+    def _index_turn(self, event, rec: Dict[str, Any]) -> None:
+        src = getattr(event, "source", None)
+        mid = str(getattr(event, "message_id", None) or "")
+        if mid:
+            so = self.__dict__.setdefault("_turn_records", OrderedDict())
+            khoa = (str(getattr(src, "chat_id", "") or ""), mid)
+            so[khoa] = rec
+            so.move_to_end(khoa)
+            while len(so) > TURN_RECORDS_MAX:
+                so.popitem(last=False)
+
+    def _turn_record(self, event) -> Optional[Dict[str, Any]]:
+        """Bản ghi chính sách của tin mở lượt; None = tin không qua cửa nhận của adapter (nội bộ, hoặc dựng lại sau khi tiến trình chết)."""
+        rec = getattr(event, "_chat_bridge_turn", None)
+        if isinstance(rec, dict):
+            return rec
+        mid = str(getattr(event, "message_id", None) or "")
+        if not mid or getattr(event, "internal", False):
+            return None
+        chat = str(getattr(getattr(event, "source", None), "chat_id", "") or "")
+        return self.__dict__.get("_turn_records", {}).get((chat, mid))
+
+    def _turn_policy_for(self, event):
+        """(đặt lại ngữ cảnh?, được nói?, _TURN) cho một sự kiện. Được nói: True / False / None (None = gửi chủ động, không cổng)."""
+        rec = self._turn_record(event)
+        if rec is not None:
+            return True, rec["reply_allowed"], rec["turn"]
+        nhom = str(getattr(getattr(event, "source", None), "chat_type", "") or "") == "group"
+        if getattr(event, "internal", False):
+            if str(getattr(event, "text", "") or "").strip():
+                return True, None, None      # đánh thức Kanban…: không thừa hưởng cổng im của lượt khác
+            # Hermes CHẠY TIẾP lượt bị ngắt khi gateway chết (sự kiện nội bộ chữ rỗng, nguồn dựng lại từ origin). Áp lại chính sách
+            # của lượt bị ngắt (nhớ qua file); không biết thì nhóm IM, DM được nói.
+            truoc = self._previous_turn_policy(self._event_session_key(event))
+            return True, truoc if truoc is not None else (False if nhom else None), None
+        goi = getattr(event, "reply_expected", None)
+        if goi is False and nhom:
+            # tin xếp hàng dựng lại sau khi tiến trình chết: không gọi trợ lý → im, trừ nhóm có luật trả lời cả tin không tag (dấu ở sổ chat)
+            return True, self._logged_reply_allowed(event.source.chat_id, "group", event.message_id), None
+        return goi is True, None, None       # sự kiện không qua cửa nhận của adapter và không nói gì: giữ ngữ cảnh đang có
+
+    def _logged_reply_allowed(self, chat_id, chat_type, message_id) -> bool:
+        """Chính sách đã cho trả lời tin này (dấu bền trong sổ chat)? Không biết / sổ lỗi → False (im)."""
+        try:
+            log = self._chat_log_for(str(chat_id), str(chat_type))
+            return log is not None and log.decision(re.sub(r"-bu\d+$", "", str(message_id or ""))) == "process_reply"
+        except Exception as exc:  # noqa: BLE001
+            self._log.warning("không đọc được quyết định cũ chat=%s tin=%s: %s", chat_id, message_id, exc)
+            return False
+
+    @contextmanager
+    def _turn_scope(self, event):
+        """Đặt chính sách nói / im, luật trích + tag và cờ giữ gõ của CHÍNH tin này trong khối; trả cờ giữ gõ (None = gõ như thường)."""
+        dat, duoc_noi, luot = self._turn_policy_for(event)
+        rec, giu_go = self._turn_record(event), None
+        if rec is not None:
+            # một cờ cho mọi tác vụ của lượt (gõ ở tác vụ này, gửi ở tác vụ kia)
+            giu_go = rec["typing"] = rec["typing"] or self._hold_typing_for_turn(event, rec["reply_allowed"])
+        tokens = [(_TURN_TYPING, _TURN_TYPING.set(giu_go))]   # luôn đặt (kể cả None): không thừa hưởng cờ giữ gõ của lượt trước
+        if dat:
+            tokens.append((self._outbound_allowed, self._outbound_allowed.set(duoc_noi)))
+            tokens.append((_TURN, _TURN.set(luot)))
+        try:
+            yield giu_go
+        finally:
+            for var, tok in reversed(tokens):
                 try:
-                    self._outbound_allowed.reset(token)
+                    var.reset(tok)
                 except ValueError:
                     pass
+
+    def claim_admission_turn(self, event, raw_message):
+        """Móc của Hermes ≥ 1.0 (gateway/session_ingress.py `_adapter_turn`): phạm vi theo TỪNG tin cho lượt chạy trong tác vụ kho phiên —
+        một tác vụ chạy lần lượt mọi tin của phiên, nên không được thừa hưởng chính sách của tin đã khởi động nó."""
+        rec = self._turn_record(event)
+        if rec is not None:
+            try:
+                self._remember_turn_policy(self._event_session_key(event), rec["reply_allowed"])
+            except Exception as exc:  # noqa: BLE001 — sổ phụ cho lần chết sau, không được làm hỏng lượt
+                self._log.warning("không nhớ được chính sách lượt (%s)", type(exc).__name__)
+        return self._turn_scope(event)
+
+    # Hermes ≥ 1.0: câu trả lời của tin tới lúc phiên BẬN do một tác vụ khác gửi (dispatch_shared_busy → deliver_response) — tác vụ đó sinh
+    # ra từ bộ hẹn giờ gộp tin, ngữ cảnh là của tin CUỐI được gộp. Đặt lại theo đúng sự kiện được gửi.
+    async def _send_final_text(self, event, *args, **kwargs):
+        with self._turn_scope(event):
+            return await super()._send_final_text(event, *args, **kwargs)
+
+    async def _deliver_attachments(self, event, *args, **kwargs):
+        with self._turn_scope(event):
+            return await super()._deliver_attachments(event, *args, **kwargs)
+
+    async def _notify_turn_error(self, event, *args, **kwargs):
+        with self._turn_scope(event):
+            return await super()._notify_turn_error(event, *args, **kwargs)
+
+    def _start_typing_refresh(self, event, *args, **kwargs):
+        with self._turn_scope(event):   # tác vụ gõ chép ngữ cảnh lúc tạo
+            return super()._start_typing_refresh(event, *args, **kwargs)
 
     def _hold_typing_for_turn(self, event, duoc_noi: bool) -> Optional[Dict[str, Any]]:
         """cờ giữ gõ cho lượt nhóm ĐƯỢC NÓI mà tin không gọi tới trợ lý (reply_expected is False), None = gõ như cũ.
@@ -2891,10 +3013,8 @@ class ChatAdapter(BasePlatformAdapter):
             parent_chat_id=chat_id if shared else None,
         )
 
-        # Make routing signals visible to the model. MessageEvent.metadata is
-        # consumed by the gateway but is not automatically injected into the
-        # conversational prompt, so workspace policies cannot otherwise tell a
-        # mentioned message from an ambient one.
+        # Make routing signals visible to the model: workspace policies cannot otherwise tell a mentioned message from an ambient one.
+        # (Không gắn gì vào MessageEvent.metadata: Hermes ≥ 1.0 từ chối cả tin — chính sách theo tin nằm ở _register_turn.)
         tra_quote, tra_tags = self._reply_style(m, decision, chat_type)
         context_prefix = (
             f"{self.context_header}\n"
@@ -2934,7 +3054,8 @@ class ChatAdapter(BasePlatformAdapter):
             media_types=voice_mimes,
             source=source_obj,
             raw_message=raw_message,
-            message_id=message_id,
+            # tin phát lại mang mã riêng: Hermes ≥ 1.0 coi mã đã nhận là gửi trùng và bỏ qua (mã gốc vẫn nằm trong khối ngữ cảnh + luật trích)
+            message_id=f"{message_id}-bu{m['_xu_ly_bu_lan']}" if m.get("_xu_ly_bu_lan") else message_id,
             reply_to_message_id=reply_to_id,
             reply_to_text=quoted_text or None,
             reply_to_is_own_message=(
@@ -2942,16 +3063,6 @@ class ChatAdapter(BasePlatformAdapter):
                 if quote
                 else False
             ),
-            metadata={
-                # Ported from upstream @2026.8.1: mention signals for workspace
-                # AGENTS.md rules (silent capture / reply decision logic).
-                f"{self.metadata_prefix}_was_mentioned": bool(m.get("was_mentioned")),
-                f"{self.metadata_prefix}_implicit_mention": bool(m.get("implicit_mention")),
-                f"{self.metadata_prefix}_mentions": m.get("mentions") or [],
-                # chính sách trả lời / im GẮN VỚI TIN: tin chờ của Hermes chạy trong tác vụ con của lượt đầu — không được thừa
-                # hưởng chính sách của lượt đầu (_process_message_background bên dưới đặt lại theo tin)
-                f"{self.metadata_prefix}_reply_allowed": bool(decision.reply_allowed),
-            },
         )
         if m.get("_xu_ly_bu_ts"):   # tin phát lại mang GIỜ GỬI gốc (Hermes ghi giờ đó vào lượt + nhãn giờ đầu tin)
             try:
@@ -2982,10 +3093,12 @@ class ChatAdapter(BasePlatformAdapter):
         # runs and whether that run may emit text/typing/attachments. Prompt
         # policy is defense in depth, not the enforcement mechanism.
         reply_allowed = decision.reply_allowed
+        luot = {"a": id(self), "chat": chat_id, "mid": str(message_id or ""),
+                "react": bool(getattr(decision, "react_allowed", reply_allowed)),
+                "quote": tra_quote, "tags": tra_tags, "da_ap": False}
+        self._register_turn(event_obj, reply_allowed=reply_allowed, turn=luot)
         policy_token = self._outbound_allowed.set(reply_allowed)
-        luot_token = _TURN.set({"a": id(self), "chat": chat_id, "mid": str(message_id or ""),
-                                    "react": bool(getattr(decision, "react_allowed", reply_allowed)),
-                                    "quote": tra_quote, "tags": tra_tags, "da_ap": False})
+        luot_token = _TURN.set(luot)
         try:
             await self.handle_message(event_obj)
         finally:
@@ -3003,6 +3116,9 @@ class ChatAdapter(BasePlatformAdapter):
         reply_to: Optional[str] = None,
         metadata: Optional[Dict[str, Any]] = None,
     ) -> SendResult:
+        xong = await self._intake_notice(chat_id, content)   # TRƯỚC cổng im: lượt im cũng phải báo được là cuộc chat đang hỏng
+        if xong is not None:
+            return xong
         legacy_media, content = _extract_legacy_file_media(content)
         content, cam_xuc = _split_reactions(content)   # token <react:…> không bao giờ ra chữ, kể cả lượt im
         if _is_silent_response(content) or self._outbound_allowed.get() is False:
@@ -3348,6 +3464,109 @@ class ChatAdapter(BasePlatformAdapter):
                 self._reply_recovery_warn(f"tim-{chat}", f"xử lý bù: quét nhóm {chat} lỗi: {type(exc).__name__}: {exc}")
         return ket
 
+    # ---- Cuộc chat bị Hermes ≥ 1.0 tạm dừng (features/lost_turns.py) -----------------------------------------------------------
+
+    def _maybe_release_lost_turns(self, *, ngay: bool = False) -> bool:
+        """Tới nhịp (hoặc ``ngay``) thì chạy MỘT lượt mở lại, không chồng lượt. Hermes < 1.0: không làm gì."""
+        if not _lost_turns_lib.supported(getattr(self, "gateway_runner", None)):
+            return False
+        now = time.monotonic()
+        if not ngay and now < self.__dict__.setdefault("_lost_next_at", now + LOST_TURNS_EVERY_S):
+            return False
+        task = self.__dict__.get("_lost_task")
+        if task is not None and not task.done():
+            return False
+        self._lost_next_at = now + LOST_TURNS_EVERY_S
+        self._lost_task = asyncio.get_running_loop().create_task(self._release_lost_turns(), context=contextvars.Context())
+        return True
+
+    async def _release_lost_turns(self) -> None:
+        try:
+            lost = await _lost_turns_lib.release(self.gateway_runner, self.platform_name)
+        except Exception as exc:  # noqa: BLE001
+            self._log.warning("không tìm được cuộc chat bị tạm dừng: %s: %s", type(exc).__name__, exc)
+            await self._alert_admin("lost-scan", f"⚠️ Không kiểm được cuộc chat nào đang bị tạm dừng ({type(exc).__name__}) — cần người xem log.")
+            return
+        da_bao = self.__dict__.setdefault("_lost_reported", set())
+        lost = [x for x in lost if x.released or x.admission_id not in da_bao]
+        if not lost:
+            return
+        cfg = self._reply_recovery_config()
+        dong = []
+        for x in lost:
+            da_bao.add(x.admission_id)
+            if not x.released:
+                viec = "CHƯA mở lại được, nhóm này có thể đang im"
+            elif x.answered:
+                viec = "câu trả lời đã có, đang gửi nốt"
+            elif cfg is not None and cfg.mode == "replay" and x.chat_id in cfg.groups:
+                viec = "sẽ tự xử lý lại"
+            elif x.reply_expected is False and not self._logged_reply_allowed(x.chat_id, x.chat_type, x.message_id):
+                viec = "tin không gọi trợ lý, bỏ qua"
+            else:
+                viec = "đã nhắn người hỏi gửi lại" if await self._ask_to_resend(x) else "chưa nhắn được người hỏi"
+            self._log.warning("lượt mất do tiến trình chết: chat=%s tin=%s → %s", x.chat_id, x.message_id, viec)
+            ten = x.chat_name or x.chat_id
+            nhan = "Chat riêng " if x.chat_type != "group" else "" if ten.lower().startswith("nhóm") else "Nhóm "
+            dong.append(f"- {nhan}{ten}, {x.user_name or 'không rõ người'}: “{_short(x.text)}” → {viec}")
+        mo = sum(x.released for x in lost)
+        await self._alert_admin(None, f"⚠️ Máy khởi động lại giữa lúc em đang xử lý {len(lost)} tin. Đã mở lại {mo}/{len(lost)} cuộc chat:\n" + "\n".join(dong[:15])
+                                + (f"\n- … và {len(dong) - 15} tin khác (xem log)" if len(dong) > 15 else ""))
+
+    async def _ask_to_resend(self, x) -> bool:
+        try:
+            if x.timestamp and (datetime.now().astimezone() - datetime.fromisoformat(x.timestamp).astimezone()).total_seconds() > LOST_TURNS_NOTIFY_MAX_AGE_S:
+                return False
+        except ValueError:
+            pass
+        token = _TURN.set({"a": id(self), "chat": x.chat_id, "mid": x.message_id, "react": False, "quote": True, "tags": [], "da_ap": False})
+        try:
+            kq = await self.send(x.chat_id, _LOST_TURN_TEXT.replace("{tin}", _short(x.text)))
+            return bool(kq.success)
+        except Exception as exc:  # noqa: BLE001
+            self._log.warning("không nhắn được người hỏi chat=%s: %s", x.chat_id, exc)
+            return False
+        finally:
+            _TURN.reset(token)
+
+    async def _alert_admin(self, khoa: Optional[str], text: str) -> bool:
+        """Nhắn riêng người quản trị (<PREFIX>_ALERT_CHAT, không đặt thì <PREFIX>_HOME_CHANNEL). ``khoa``: cùng khoá tối đa một lần / INTAKE_ALERT_GAP_S."""
+        dich = (os.environ.get(f"{self.env_prefix}_ALERT_CHAT") or self._platform_env("HOME_CHANNEL", "") or "").strip()
+        if not dich:
+            self._log.warning("chưa khai nơi nhận cảnh báo (ALERT_CHAT / HOME_CHANNEL): %s", text)
+            return False
+        if khoa is not None:
+            so, now = self.__dict__.setdefault("_alert_last", {}), time.monotonic()
+            if now - so.get(khoa, -1e9) < INTAKE_ALERT_GAP_S:
+                return False
+            so[khoa] = now
+        token = self._outbound_allowed.set(None)
+        try:
+            return bool((await self.send(dich, text)).success)
+        except Exception as exc:  # noqa: BLE001
+            self._log.warning("không gửi được cảnh báo cho quản trị: %s", exc)
+            return False
+        finally:
+            self._outbound_allowed.reset(token)
+
+    async def _intake_notice(self, chat_id: str, content: str) -> Optional[SendResult]:
+        """Câu "không nhận được tin / cuộc chat bị tạm dừng" của Hermes: None = không phải; khác None = đã xử lý xong (không gửi câu gốc)."""
+        if not _HERMES_INTAKE_RE.match(content or ""):
+            return None
+        if _HERMES_PAUSED_LOST_RE.match(content):   # mở lại ngay; tin vừa tới đã nằm trong hàng đợi và sẽ được trả lời
+            self._log.warning("cuộc chat %s đang bị tạm dừng vì lượt mất — mở lại ngay", chat_id)
+            self._maybe_release_lost_turns(ngay=True)
+            return SendResult(success=True, message_id=None)
+        self._log.warning("Hermes không nhận tin chat=%s: %.200s", chat_id, content)
+        nhom = str(chat_id) in self._group_chat_ids
+        ten = await self._group_name_for(str(chat_id)) if nhom else "chat riêng"
+        ly_do = (re.search(r"\(([^()]{1,80})\)", content) or [None, "không rõ"])[1]
+        await self._alert_admin(f"intake-{chat_id}", f"⚠️ {'Nhóm ' if nhom else ''}{ten} ({chat_id}): tin vừa gửi không vào được trợ lý (lý do kỹ thuật: {ly_do}). "
+                                "Người trong cuộc chat không thấy câu báo nào — cần người kiểm tra.")
+        if nhom or self._outbound_allowed.get() is False:
+            return SendResult(success=True, message_id=None)
+        return await self.send(chat_id, _INTAKE_TEXT)
+
     async def _reply_recovery_run(self, cfg, now: float) -> None:
         loop = asyncio.get_running_loop()
         pool = self.__dict__.get("_chat_log_pool")
@@ -3387,6 +3606,7 @@ class ChatAdapter(BasePlatformAdapter):
                     break
                 m["_xu_ly_bu"] = _reply_recovery_lib.describe_context(d.get("ts"), kq, lan, cfg.utc_offset)
                 m["_xu_ly_bu_ts"] = d.get("ts")
+                m["_xu_ly_bu_lan"] = lan
                 self._remember_reaction_target(m)
                 dua = self._enqueue_inbound(m)
                 self._log.info("xử lý bù: nhóm=%s tin=%s (%s%s) → phát lại lần %d%s", chat, d["msg_id"], kq.state,

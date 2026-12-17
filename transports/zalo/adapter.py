@@ -496,7 +496,6 @@ class ZaloAdapter(ChatAdapter):
     transport_label = "sidecar"
     _base_logger = logger
     context_header = NGU_CANH_DAU
-    metadata_prefix = "zalo"
     directory_platform = "zalo-user"
     mirror_platform = "zalo-user"
     guard_source_label = "zalo-guard"

@@ -367,6 +367,15 @@ class ChatLog:
         """Quyết định của chính sách trước LLM cho tin (lần quyết gần nhất thắng — tin phát lại được quyết lại)."""
         self._update_meta(msg_id, "quyet_dinh = ?, luat = ?, goi_llm = ?", (action, rule, int(bool(call_llm))))
 
+    def decision(self, msg_id: Any) -> Optional[str]:
+        """Quyết định đã ghi bằng note_decision (``process_reply`` / ``process_silent`` / ``skip``); tin lạ hay chưa quyết → None."""
+        c = self._conn()
+        try:
+            r = c.execute("SELECT quyet_dinh FROM zalo_message_meta WHERE msg_id = ?", (str(msg_id),)).fetchone()
+            return r[0] if r else None
+        finally:
+            c.close()
+
     def note_log_only(self, msg_id: Any) -> None:
         """Tin lấy bù quá muộn: chỉ ghi sổ, không đưa vào trợ lý (adapter _recovered_inbound). Cột ``chi_ghi`` giữ tên."""
         self._update_meta(msg_id, "chi_ghi = 1", ())

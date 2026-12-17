@@ -33,6 +33,7 @@ MODULES = {
     # ba tính năng dời tiếp: giam_sat.py / xu_ly_bu.py ở gốc chỉ còn là shim; hàm _cach_goi của core thành ContactTitles
     "group_monitor": "features/group_monitor.py",
     "reply_recovery": "features/reply_recovery.py",
+    "lost_turns": "features/lost_turns.py",
     "contact_titles": "features/contact_titles.py",
     "image_text_merge": "features/image_text_merge.py",   # gộp ảnh trần + tin chữ cùng người gửi
     "send_batch": "features/send_batch.py",   # gom các tin của một lần gửi do kênh khai báo

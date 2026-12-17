@@ -181,8 +181,8 @@ def test_workchat_has_no_zalo_features() -> None:
     ok(ZaloAdapter.media_fetch_headers.get("Referer") == "https://zalo.me/" and "Referer" not in WorkchatAdapter.media_fetch_headers
        and WorkchatAdapter.media_fetch_headers == ChatAdapter.media_fetch_headers, "đầu tải ảnh khi chụp tin: Zalo có Referer, workchat theo lõi")
     # Nhãn ĐỔI có chủ ý (trước đây thừa hưởng của lớp Zalo): log, ghi chú phiên vào đúng phiên của nền tảng này, tên kênh trong câu báo
-    ok((WorkchatAdapter.log_label, w._mirror_platform(), WorkchatAdapter.metadata_prefix, WorkchatAdapter.channel_display_name,
-        WorkchatAdapter.guard_source_label) == ("workchat", "workchat", ChatAdapter.metadata_prefix, ChatAdapter.channel_display_name,
+    ok((WorkchatAdapter.log_label, w._mirror_platform(), WorkchatAdapter.channel_display_name,
+        WorkchatAdapter.guard_source_label) == ("workchat", "workchat", ChatAdapter.channel_display_name,
                                                  ChatAdapter.guard_source_label),
        f"nhãn riêng của workchat: log {WorkchatAdapter.log_label!r}, ghi chú phiên {w._mirror_platform()!r}, tên kênh mặc định của lõi")
 

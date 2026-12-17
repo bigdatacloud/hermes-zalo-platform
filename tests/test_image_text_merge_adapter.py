@@ -116,7 +116,7 @@ def test_b1_chinh_sach_that_ba_nhom_mot_luot(tmp):
                 assert "- tra_loi:" in dau, "luật nhóm trích + tag vẫn áp ở lượt gộp"
                 assert "- was_mentioned: true" in dau, "cờ gọi tên = HOẶC (ảnh có tag, chữ không)"
                 assert xlb.message_id_line(a_mid) in than.split("\n") and f"{a_mid}.jpg" in than and "xuất 12 bộ" in than, than
-                assert ev.metadata.get(f"{c.a.metadata_prefix}_reply_allowed") is True
+                assert c.a._turn_record(ev)["reply_allowed"] is True and not getattr(ev, "metadata", None)
                 rule = f"nhom-h-{ten}-goi"
                 dong = [m for m in c.cap.co("ingress decision") if f"chat={chat}" in m]
                 assert dong and f"rule={rule}" in dong[-1] and "strip_media=1" not in dong[-1], dong

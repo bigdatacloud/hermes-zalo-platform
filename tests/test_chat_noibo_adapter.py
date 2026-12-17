@@ -201,6 +201,7 @@ def test_register_kwargs() -> None:
     assert (kw["allowed_users_env"], kw["allow_all_env"]) == ("ZALO_USER_ALLOWED_USERS", "ZALO_USER_ALLOW_ALL_USERS"), kw
     assert a.allowed_users == {"u1"}, a.allowed_users
     assert kw["cron_deliver_env_var"] == "WORKCHAT_HOME_CHANNEL", "kênh nhà của Zalo KHÔNG thừa hưởng (bản cũ cũng không)"
+    assert not a._platform_env("HOME_CHANNEL", ""), "cảnh báo cho quản trị không được gửi tới mã chat của Zalo qua kênh này"
     assert "inherited env ZALO_USER_ALLOWED_USERS (set WORKCHAT_ALLOWED_USERS to decouple)" in warn, warn
     print("ok register: chỉ có danh sách người dùng của Zalo → Hermes đọc đúng danh sách đang áp hôm nay (thừa hưởng, có báo)")
 
