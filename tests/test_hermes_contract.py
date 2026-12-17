@@ -47,6 +47,7 @@ for f in sorted(list(ROOT.glob("*.py")) + list(ROOT.glob("scripts/*.py")) + list
             nhap += [(f.name, node.lineno, a.name, None) for a in node.names if cua_hermes(a.name)]
 
 ok(len(nhap) >= 5 and any(f.startswith("smoke-") for f, *_ in nhap), f"tìm thấy import vào Hermes trong plugin + scripts/ ({len(nhap)})")
+ket = []
 for ten_file, dong, mod, ten in nhap:
     try:
         m = importlib.import_module(mod)
@@ -54,7 +55,11 @@ for ten_file, dong, mod, ten in nhap:
     except Exception as exc:   # noqa: BLE001 — báo đúng chỗ hỏng
         co = False
         ten = f"{ten} ({type(exc).__name__}: {exc})"
-    ok(co, f"{ten_file}:{dong} from {mod} import {ten}")
+    ket.append((co, ten_file, dong, mod, ten))
+# Cùng một tên nhập theo hai chỗ (bản mới trước, `except ImportError` chỗ cũ): đạt khi MỘT trong hai có thật.
+for co, ten_file, dong, mod, ten in ket:
+    hai_cho = any(c and f == ten_file and str(t).split(" ")[0] == str(ten).split(" ")[0] and m != mod and 0 < abs(d - dong) <= 3 for c, f, d, m, t in ket)
+    ok(co or hai_cho, f"{ten_file}:{dong} from {mod} import {ten}" + (" (chỗ kia có thật)" if hai_cho and not co else ""))
 
 from gateway.platforms.base import BasePlatformAdapter  # noqa: E402
 

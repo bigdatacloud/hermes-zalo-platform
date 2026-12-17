@@ -2,6 +2,10 @@
 
 Đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## Chưa phát hành
+
+- Tương thích Hermes 1.0: nhận câu báo đổi mô hình dự phòng theo chữ mới, khoá kênh Zalo Bot ở mô-đun mới.
+
 ## 0.17.0
 
 Bản công khai đầu tiên.

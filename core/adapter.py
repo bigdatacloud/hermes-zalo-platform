@@ -383,8 +383,8 @@ def _is_gateway_heartbeat(text: str) -> bool:
     return bool(_HEARTBEAT_RE.match(text or ""))
 
 # Câu chuyển model dự phòng của Hermes (agent/chat_completion_helpers.py "⚠️ Model fallback: <m> via <p> unavailable
-# (…); using …") — chữ kỹ thuật, KHÔNG vào chat nào; bản gốc ghi log. Version-sensitive: tiền tố "⚠️ Model fallback:".
-_MODEL_FALLBACK_RE = re.compile(r"^\s*⚠️?\s*Model fallback:\s.*\bunavailable\b", re.S)
+# (…); using …", từ Hermes 1.0 ở agent/fallback_notice.py: "… could not respond (…); using …") — chữ kỹ thuật, KHÔNG vào chat nào; bản gốc ghi log. Version-sensitive: tiền tố "⚠️ Model fallback:".
+_MODEL_FALLBACK_RE = re.compile(r"^\s*⚠️?\s*Model fallback:\s.*\b(?:unavailable|could not respond)\b", re.S)
 
 
 def _is_model_fallback_notice(text: str) -> bool:

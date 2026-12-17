@@ -381,7 +381,8 @@ def canh_phien_ban_hermes():
             ham = st.split("def ", 1)[1].split("(", 1)[0]
         if "_can_merge_text_debounce_events(" in ln and not st.startswith("def "):
             goi.append(ham)
-    ok(goi and set(goi) <= {"_queue_text_debounce", "_flush_text_debounce_now"},
+    # _pending_takes_text (Hermes 1.x): cùng phép hỏi cho tin chờ, chỉ gọi từ _queue_text_debounce và trả True là gộp thật
+    ok(goi and set(goi) <= {"_queue_text_debounce", "_flush_text_debounce_now", "_pending_takes_text"},
        f"Hermes chỉ gọi _can_merge_text_debounce_events trong hai hàm debounce ({sorted(set(goi))})")
     ok(any("self._process_message_background(pending_event" in ln for ln in src),
        "tin chờ của Hermes đi qua self._process_message_background (ghi đè H-2 có hiệu lực)")

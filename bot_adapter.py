@@ -249,7 +249,10 @@ class ZaloBotAdapter(BasePlatformAdapter):
     def _release_lock(self):
         if self._lock_key:
             try:
-                from gateway.status import release_scoped_lock
+                try:
+                    from gateway.status_scoped_locks import release_scoped_lock   # Hermes 1.x
+                except ImportError:
+                    from gateway.status import release_scoped_lock
                 release_scoped_lock('zalo', self._lock_key)
             except Exception:
                 self._set_fatal_error('lock_release_failed', 'Zalo Bot lock cleanup failed', retryable=False)

@@ -134,7 +134,7 @@ else:
 
 # 4. B + C: hợp đồng chữ với Hermes đang cài + dương tính giả ở
 # MỌI chat (bộ lọc câu dự phòng áp cả chat riêng; heartbeat chat riêng chỉ còn một câu tiếng Việt).
-src = (HERMES / "agent" / "chat_completion_helpers.py").read_text(encoding="utf-8")
+src = "\n".join(p.read_text(encoding="utf-8") for p in (HERMES / "agent" / t for t in ("fallback_notice.py", "chat_completion_helpers.py")) if p.exists())
 fb = re.search(r'f"(⚠️ Model fallback: [^"]*)"\s*\n\s*f"([^"]*)"', src)
 mau_fb = re.sub(r"\{[^{}]*\}", "value", (fb.group(1) + fb.group(2)) if fb else "")
 ok(bool(fb) and A._is_model_fallback_notice(mau_fb),

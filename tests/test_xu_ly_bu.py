@@ -317,7 +317,8 @@ def test_hop_dong_hermes_failed_turn():
     assert 'STEER_DISPLAY_KIND = "steer"' in doc("agent/prompt_builder.py"), "tin chen giữa lượt đổi mã hiển thị"
     base = doc("gateway/platforms/base.py")
     assert "self._active_sessions:" in base and "self._pending_messages:" in base, "đổi tên sổ phiên đang chạy / tin chờ"
-    st = doc("hermes_state_common.py")   # lược đồ state.db (Hermes 0.22.x)
+    moi = "persistence/sqlite/_schema_ddl.py"   # lược đồ state.db: Hermes 1.x ở đây, 0.22.x ở hermes_state_common.py
+    st = doc(moi if (goc / moi).exists() else "hermes_state_common.py")
     for cot in ("chat_id TEXT", "platform_message_id TEXT", "display_kind TEXT", "tool_calls TEXT", "tool_name TEXT"):
         assert cot in st, f"state.db thiếu cột {cot}"
     print("hợp đồng Hermes: khớp")
