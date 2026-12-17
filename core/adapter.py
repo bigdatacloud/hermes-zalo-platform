@@ -561,8 +561,8 @@ _RECOVERED_PREFIX_TEXT = env("CHAT_BRIDGE_RECOVERED_PREFIX", "ZALO_USER_RECOVERE
 _HERMES_PAUSED_LOST_RE = re.compile(r"^\s*⏸️?\s*This conversation is paused: a previous turn did not finish")
 _HERMES_INTAKE_RE = re.compile(r"^\s*(?:⏸️?\s*This conversation is paused\b|⚠️?\s*Hermes (?:refused this message|already received a different message|"
                                r"did not answer this message))")
-_INTAKE_TEXT = ui_text("intake_failed", "⚠️ Em chưa nhận được tin vừa rồi vì lỗi kỹ thuật, anh/chị nhắn lại sau ít phút giúp em nhé.")
-_LOST_TURN_TEXT = ui_text("lost_turn", "Lúc nãy em bị ngắt giữa chừng nên chưa trả lời xong tin “{tin}”. Anh/chị nhắn lại giúp em để em làm tiếp nhé.")
+_INTAKE_TEXT = ui_text("intake_failed", "⚠️ Em chưa nhận được tin vừa rồi vì lỗi kỹ thuật, nhắn lại sau ít phút giúp em nhé.")
+_LOST_TURN_TEXT = ui_text("lost_turn", "Lúc nãy em bị ngắt giữa chừng nên chưa trả lời xong tin “{tin}”. Nhắn lại giúp em để em làm tiếp nhé.")
 
 
 # Câu lỗi của base.py khi lượt xử lý ném lỗi — "Sorry, I encountered an error (X)." + str(e)[:300] + "Try again or use /reset …"
