@@ -304,6 +304,30 @@ async def main():
     assert seeded is not None
     assert seeded["direct_chat_ids"] == ["owner-1"]
     assert seeded["group_chat_ids"] == ["group-1"]
+    assert seeded["qr_login"] is False
+
+    # First login by QR: no credentials yet. Hermes enables a plugin platform only when is_connected is true — before, it only
+    # looked at the credentials file, so ZALO_USER_QR_LOGIN=true never started the platform (no sidecar, no QR).
+    original_qr = os.environ.get("ZALO_USER_QR_LOGIN")
+    module._configured_route_chats = lambda: ["group-1"]
+    module.CRED_PATH = types.SimpleNamespace(exists=lambda: False)
+    empty = types.SimpleNamespace(extra={})
+    try:
+        os.environ.pop("ZALO_USER_QR_LOGIN", None)
+        assert module.is_connected(empty) is False and module._env_enablement() is None
+        os.environ["ZALO_USER_QR_LOGIN"] = "true"
+        qr_seed = module._env_enablement()
+        assert module.is_connected(empty) is True
+        assert qr_seed is not None and qr_seed["qr_login"] is True and qr_seed["group_chat_ids"] == ["group-1"]
+        os.environ.pop("ZALO_USER_QR_LOGIN", None)
+        assert module.is_connected(types.SimpleNamespace(extra={"qr_login": True})) is True
+    finally:
+        module._configured_route_chats = original_routes
+        module.CRED_PATH = original_cred_path
+        if original_qr is None:
+            os.environ.pop("ZALO_USER_QR_LOGIN", None)
+        else:
+            os.environ["ZALO_USER_QR_LOGIN"] = original_qr
 
     # Hermes core passes MEDIA entries as (path, is_voice) descriptors. The
     # standalone cron sender must forward only the path to the Node sidecar;

@@ -33,11 +33,15 @@ function moNoiLai(establish) {
     let listener = null, api = {}, sidecarRole = "gateway";
     const MAX_RECONNECT_ATTEMPTS = 5;
     const RECONNECT_MAX_DELAY_MS = ${hang("RECONNECT_MAX_DELAY_MS", "60000")};
+    const LOGIN_RETRY_MS = ${hang("LOGIN_RETRY_MS", "0")};
+    let loginFailReported = false;
     const { emit, setTimeout, establishConnection, gatewayAlive } = deps;
     ${lay("isAuthFailure")}
+    ${lay("isLoginFailure", false)}
     ${lay("reconnectDelayMs", false)}
     ${lay("scheduleAutoReconnect")}
-    return { scheduleAutoReconnect };`);
+    // listenerOk: việc startListener làm khi listener mở lại (hạ cờ đang nối lại, đếm lại từ đầu)
+    return { scheduleAutoReconnect, listenerOk: () => { reconnecting = false; reconnectAttempts = 0; } };`);
   const h = f({
     emit: (e) => events.push(e),
     setTimeout: (fn, ms) => { const t = { fn, ms, unref() {} }; timers.push(t); return t; },
@@ -79,6 +83,32 @@ function moNoiLai(establish) {
   assert.equal(b.timers.length, 3, "lỗi xác thực thật thì KHÔNG hẹn giờ thử lại");
   assert.equal(b.events.filter((e) => e.event === "auth_failure").length, 1, "lỗi xác thực thật phải báo auth_failure một lần");
   console.log("PASS L-4 lỗi xác thực thật (401) khi nối lại: dừng và báo auth_failure");
+
+  // c. phiên đăng nhập hỏng khi nối lại ("Đăng nhập thất bại" của zca-js, rồi tệp đăng nhập bị dời đi): trước đây chỉ là cảnh báo mỗi
+  // phút — trạng thái nền tảng vẫn "connected", không ai biết. Nay: login_failed MỘT lần mỗi đợt, thử lại thưa, KHÔNG bỏ cuộc (tệp đăng
+  // nhập mới ghi vào đúng chỗ thì lần thử sau nối được, không cần khởi động lại).
+  let lan3 = 0;
+  const c = moNoiLai(async () => {
+    lan3 += 1;
+    if (lan3 <= 3) throw new Error("Đăng nhập thất bại");
+    if (lan3 <= 5) throw new Error("no saved credentials and QR login not requested");
+  });
+  c.h.scheduleAutoReconnect(1006, "");
+  for (let i = 0; i < 6; i += 1) await c.timers[i].fn();
+  const hong = c.events.filter((e) => e.event === "login_failed");
+  assert.equal(hong.length, 1, `một đợt hỏng đăng nhập = một login_failed, có ${hong.length}`);
+  assert.match(hong[0].error, /Đăng nhập thất bại/);
+  assert.equal(c.events.filter((e) => e.event === "auth_failure").length, 0, "hỏng đăng nhập không dừng vòng nối lại");
+  assert.ok(c.events.some((e) => e.event === "reconnected"), "tệp đăng nhập mới → nối lại được ở lần thử sau");
+  const thua = c.timers.slice(1).map((t) => t.ms);
+  assert.ok(thua.every((ms) => ms >= 30_000), `sau lỗi đăng nhập phải thử lại thưa (≥ 30 giây), có ${thua.join("/")}`);
+  assert.ok(c.events.filter((e) => e.event === "warning").length === 5, "mỗi lần hỏng vẫn có một cảnh báo");
+  c.h.listenerOk();
+  lan3 = 0;
+  c.h.scheduleAutoReconnect(1006, "");
+  await c.timers[6].fn();
+  assert.equal(c.events.filter((e) => e.event === "login_failed").length, 2, "nối được rồi hỏng lại = đợt mới, báo lại");
+  console.log(`PASS L-4b hỏng đăng nhập khi nối lại: login_failed một lần / đợt, thử lại thưa ${thua[0]} ms, không bỏ cuộc`);
 
   // ---- id của chính trợ lý ------------------------------------------------------------------------------------------
   function moKetNoi(fakeApi) {

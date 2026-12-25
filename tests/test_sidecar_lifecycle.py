@@ -250,7 +250,10 @@ async def l1_connect_khoi_dong(tmp: Path) -> None:
                           ("login ok but own account id unknown (fetchAccountInfo + getOwnId empty) — will retry", True),
                           ("credentials were explicitly revoked; run QR login again", False),
                           ("Request failed with status code 401 unauthorized", False),
-                          ("HTTP 403", False), ("zalo error 14031: fetch failed", True)):
+                          ("HTTP 403", False), ("zalo error 14031: fetch failed", True),
+                          # cookie đã lưu không còn đăng nhập được: báo hỏng đăng nhập nhưng VẪN thử lại — tệp đăng nhập mới ghi
+                          # vào đúng chỗ (quét QR ở tiến trình khác) được nhận ở lần nối lại sau, không phải khởi động lại
+                          ("Đăng nhập thất bại", True)):
             dung_sidecar_gia(tmp, FAKE_REFUSE=1, FAKE_STATE=tmp / f"cnt-{abs(hash(loi))}")
             os.environ["FAKE_CONNECT_ERROR"] = loi
             sc = module._SidecarProc()
@@ -265,6 +268,8 @@ async def l1_connect_khoi_dong(tmp: Path) -> None:
                 os.environ.pop("FAKE_CONNECT_ERROR", None)
             ok(r is False and ghi.get("retryable") is mong,
                f"L-1 connect lúc khởi động bị từ chối '{loi[:40]}' → retryable={ghi.get('retryable')} (mong {mong})")
+            if loi == "Đăng nhập thất bại":
+                ok(ghi.get("code") == "auth_failed", f"L-1 cookie hỏng lúc khởi động → auth_failed (có {ghi.get('code')})")
     finally:
         module.CRED_PATH = goc
 
@@ -366,6 +371,18 @@ async def a1_trang_thai_nen_tang(tmp: Path) -> None:
         await sc.event_queue.put({"event": "listener_connected"})
         await asyncio.sleep(0.3)
         ok(len(ghi) == n, f"A-1 đang connected thì listener_connected không ghi lại trạng thái ({len(ghi) - n} lần thừa)")
+        # A-1b: nối lại hỏng ĐĂNG NHẬP (sidecar login_failed — trước đây chỉ là cảnh báo, trạng thái vẫn connected) → fatal / auth_failed,
+        # adapter vẫn chạy (sidecar còn thử lại thưa); listener nối lại → connected
+        await sc.event_queue.put({"event": "login_failed", "error": "reconnect attempt 1: Đăng nhập thất bại"})
+        await asyncio.sleep(0.3)
+        cuoi = ghi[-1] if ghi else {}
+        ok(cuoi.get("platform_state") == "fatal" and cuoi.get("error_code") == "auth_failed"
+           and "Đăng nhập thất bại" in str(cuoi.get("error_message")), f"A-1b login_failed → fatal / auth_failed (có {cuoi})")
+        ok(a._running and not task.done(), "A-1b login_failed KHÔNG tắt adapter")
+        await sc.event_queue.put({"event": "listener_connected"})
+        await asyncio.sleep(0.3)
+        ok(ghi and ghi[-1].get("platform_state") == "connected", f"A-1b nối lại sau login_failed → connected (có {ghi[-1:]})")
+        n = len(ghi)
         # nối lại được rồi thì sidecar chết phải được khởi động lại — trước đây auth_dead giữ mãi, sidecar chết là Zalo câm tới restart
         cu = sc.proc.pid
         sc.proc.kill()

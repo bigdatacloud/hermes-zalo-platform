@@ -10,6 +10,12 @@
 - Hermes ≥ 1.0 tạm dừng cuộc chat khi tiến trình chết giữa lượt: plugin tự mở lại (không chạy lại lượt mất), nhắn người hỏi gửi lại và báo
   người quản trị (`<PREFIX>_ALERT_CHAT`, mặc định `<PREFIX>_HOME_CHANNEL`). Tin bị Hermes từ chối cũng báo quản trị.
 - Câu báo lỗi lượt theo chữ mới của Hermes ≥ 1.0 được đổi sang tiếng Việt.
+- Zalo cá nhân: phiên đăng nhập hết hiệu lực khi đang nối lại («Đăng nhập thất bại», mất tệp đăng nhập) không còn chỉ là cảnh báo mỗi
+  phút. Sidecar phát sự kiện `login_failed` một lần mỗi đợt hỏng và thử lại thưa hơn (`ZALO_USER_LOGIN_RETRY_MS`, mặc định 120 giây);
+  trạng thái nền tảng chuyển `fatal` / `auth_failed`. Vòng nối lại vẫn chạy nên tệp đăng nhập mới ghi vào đúng chỗ được nhận ở lần thử
+  sau, không phải khởi động lại. Lúc khởi động, cookie hỏng cũng báo `auth_failed` mà vẫn thử lại.
+- Zalo cá nhân: bật `ZALO_USER_QR_LOGIN` (hoặc `qr_login`) khi chưa có tệp đăng nhập thì nền tảng vẫn được nạp, để đăng nhập QR lần đầu
+  chạy được (trước đây Hermes bỏ qua nền tảng vì kiểm kết nối chỉ nhìn tệp đăng nhập).
 
 ## 0.17.0
 

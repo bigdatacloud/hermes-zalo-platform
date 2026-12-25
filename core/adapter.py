@@ -167,6 +167,9 @@ _TURN_POLICY_AT_START: Optional[Dict[str, Any]] = None
 # trả "timed out" (Hermes không gửi lại vì có thể đã tới); đoạn đầu hỏng vì chưa nối / mạng → retryable (chưa gửi gì).
 _AUTH_ERROR_RE = re.compile(r"credential|revoked|qr login|\b401\b|\b403\b|unauthori[sz]ed|forbidden|session expired|not logged",
                             re.IGNORECASE)
+# Cookie đã lưu không còn đăng nhập được (zca-js chỉ ném "Đăng nhập thất bại", không kèm mã máy chủ): là hỏng đăng nhập, nhưng
+# để THỬ LẠI — thông tin đăng nhập mới ghi vào đúng tệp (đăng nhập lại ở tiến trình khác) được nhận ở lần nối lại sau.
+_LOGIN_FAILED_RE = re.compile(r"Đăng nhập thất bại|login failed", re.IGNORECASE)
 SEND_CHUNK_RETRY_DELAY_S = 1.5
 SEND_TIMEOUT_S = 150   # > hạn chót cổng gửi của sidecar (110 giây) + vài lần gửi — test_adapter_structure.py canh; bản 60
                        # giây: 40 đoạn dồn dưới giới hạn tốc độ → đoạn chậm nhất 63 giây → adapter báo hết giờ, đoạn sau của câu bị bỏ
@@ -1498,7 +1501,7 @@ class ChatAdapter(BasePlatformAdapter):
             # mình…) phải retryable — Hermes chỉ tự nối lại nền tảng retryable, không thì kênh chết tới lần restart sau.
             auth = bool(_AUTH_ERROR_RE.search(err))
             self._set_fatal_error(
-                "auth_failed" if auth else "connect_failed",
+                "auth_failed" if auth or _LOGIN_FAILED_RE.search(err) else "connect_failed",
                 err,
                 retryable=(not auth) or not self._has_saved_credentials(),
             )

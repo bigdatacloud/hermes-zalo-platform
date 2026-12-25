@@ -179,15 +179,17 @@ def _owner_scope_ok() -> bool:
     return False
 
 
+def _login_configured(extra: Optional[Dict[str, Any]] = None) -> bool:
+    """Saved credentials, or QR login allowed (config extra ``qr_login`` / ``ZALO_USER_QR_LOGIN``). One definition for every gate:
+    Hermes enables a plugin platform only when ``is_connected`` says so, and QR first login has no credentials yet."""
+    return CRED_PATH.exists() or bool((extra or {}).get("qr_login")) or _truthy_env("ZALO_USER_QR_LOGIN")
+
+
 def validate_config(config) -> bool:
     if not _owner_scope_ok():
         return False
     extra = getattr(config, "extra", {}) or {}
-    has_credentials = (
-        CRED_PATH.exists()
-        or bool(extra.get("qr_login"))
-        or _truthy_env("ZALO_USER_QR_LOGIN")
-    )
+    has_credentials = _login_configured(extra)
     if not has_credentials:
         return False
     try:
@@ -199,7 +201,7 @@ def validate_config(config) -> bool:
 
 
 def is_connected(config) -> bool:
-    return CRED_PATH.exists()
+    return _login_configured(getattr(config, "extra", None) or {})
 
 
 def _configured_route_chats() -> List[str]:
@@ -341,7 +343,7 @@ def _configured_direct_chats() -> List[str]:
 
 
 def _env_enablement() -> Optional[Dict[str, Any]]:
-    if not CRED_PATH.exists():
+    if not _login_configured():
         return None
     chats = _configured_route_chats()
     direct_chats = set(_configured_direct_chats())
@@ -350,7 +352,7 @@ def _env_enablement() -> Optional[Dict[str, Any]]:
     routed_direct_chats = sorted(direct_chats.intersection(chats))
     group_chats = sorted(set(chats).difference(routed_direct_chats))
     return {
-        "qr_login": False,
+        "qr_login": not CRED_PATH.exists(),
         "group_policy": "allowlist",
         "allowed_chats": chats,
         "direct_chat_ids": routed_direct_chats,
@@ -592,6 +594,12 @@ class ZaloAdapter(ChatAdapter):
                            obj.get("thread_type"), obj.get("reason"))
         elif event == "old_messages_probe":
             self._old_messages_probe(obj)
+        elif event == "login_failed":   # nối lại hỏng đăng nhập (cookie hết hạn / thu hồi, mất tệp đăng nhập) — sidecar vẫn thử lại thưa
+            loi = str(obj.get("error", "login failed"))[:300]
+            logger.error("Zalo-user: LOGIN FAILED while reconnecting — %s. The saved session no longer logs in: if the account is "
+                         "fine, log in again by QR and write the new credentials to %s (the sidecar picks them up at its next "
+                         "retry; no restart needed while it keeps retrying).", loi, CRED_PATH)
+            self._report_status("fatal", "auth_failed", loi)
         else:
             super()._on_transport_event(obj)
 

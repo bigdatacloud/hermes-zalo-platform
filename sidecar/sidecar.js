@@ -30,6 +30,7 @@
  *   {"event":"message","message":{...}}  normalized inbound
  *   {"event":"closed","code":..,"reason":..} / {"event":"error","error":..}
  *   {"event":"auth_failure","error":..}  — session kicked/expired; adapter must stop retrying
+ *   {"event":"login_failed","error":..}  — cookie / credential login failed while reconnecting; sidecar keeps retrying slowly
  */
 
 const fs = require("fs");
@@ -134,6 +135,12 @@ installUniqueNow();
 // hơn ~75 giây thành mất hẳn tới khi có người restart, log còn báo "cần quét QR" dù cookie vẫn tốt. Nay lỗi KHÔNG phải xác thực thì
 // thử lại mãi, khoảng chờ tăng dần tới trần; chỉ lỗi xác thực thật (401/403, đá 3000/3003) mới dừng.
 const RECONNECT_MAX_DELAY_MS = Math.max(5_000, Number(process.env.ZALO_USER_RECONNECT_MAX_DELAY_MS || 60_000));
+// Lỗi ĐĂNG NHẬP khi nối lại (cookie hết hạn / bị thu hồi, không còn tệp đăng nhập): zca-js chỉ ném "Đăng nhập thất bại", không kèm mã
+// của máy chủ. Thử mỗi phút vô ích, và trước đây chỉ thành cảnh báo — trạng thái nền tảng vẫn "connected" trong khi không nhận tin nào.
+// Nay báo login_failed MỘT lần mỗi đợt hỏng (adapter ghi trạng thái hỏng đăng nhập), rồi thử lại THƯA — vẫn thử, để thông tin đăng nhập
+// mới (quét QR ở tiến trình khác, ghi vào đúng tệp) được nhận ở lần thử sau mà không phải khởi động lại.
+const LOGIN_RETRY_MS = Math.max(30_000, Number(process.env.ZALO_USER_LOGIN_RETRY_MS || 120_000));
+let loginFailReported = false;
 const DEFAULT_UPLOAD_ROOT = path.resolve(__dirname, "..", "..", "..");
 const ALLOWED_UPLOAD_ROOTS = String(
   process.env.ZALO_USER_ALLOWED_UPLOAD_DIRS || DEFAULT_UPLOAD_ROOT,
@@ -1827,15 +1834,20 @@ async function establishConnection(useQR, listen = true) {
   return result;
 }
 
+function isLoginFailure(err) {
+  const msg = String((err && err.message) || err || "");
+  return /Đăng nhập thất bại|no saved credentials|credentials were explicitly revoked|Missing required params/i.test(msg);
+}
+
 function reconnectDelayMs(attempt) {
   return Math.min(Math.max(1, attempt) * 5_000, RECONNECT_MAX_DELAY_MS);
 }
 
-function scheduleAutoReconnect(code, reason) {
+function scheduleAutoReconnect(code, reason, delayMs) {
   if (shuttingDown || reconnecting || reconnectTimer) return;
   reconnecting = true;
   reconnectAttempts += 1;
-  const delay = reconnectDelayMs(reconnectAttempts);
+  const delay = delayMs || reconnectDelayMs(reconnectAttempts);
   emit({ event: "reconnecting", attempt: reconnectAttempts, delay_ms: delay, code, reason: String(reason || "") });
   reconnectTimer = setTimeout(async () => {
     reconnectTimer = null;
@@ -1846,6 +1858,7 @@ function scheduleAutoReconnect(code, reason) {
       // gateway luôn nối lại kèm listener; listener TẠM của script (mở khi gateway không sống) bị gateway vừa restart đá thì
       // chỉ nối lại kèm listener khi gateway vẫn không sống — nếu không là đá qua lại ("listener closed" mỗi 12 giây)
       await establishConnection(false, sidecarRole === "gateway" || !gatewayAlive());
+      loginFailReported = false;
       emit({ event: "reconnected", attempt: reconnectAttempts });
     } catch (error) {
       reconnecting = false;
@@ -1855,6 +1868,14 @@ function scheduleAutoReconnect(code, reason) {
         return;
       }
       emit({ event: "warning", error: `reconnect attempt ${reconnectAttempts} failed: ${msg}` });
+      if (isLoginFailure(error)) {   // phiên / tệp đăng nhập hỏng: báo một lần mỗi đợt, thử lại thưa (không bỏ cuộc)
+        if (!loginFailReported) {
+          loginFailReported = true;
+          emit({ event: "login_failed", error: `reconnect attempt ${reconnectAttempts}: ${msg}` });
+        }
+        scheduleAutoReconnect(code, reason, LOGIN_RETRY_MS);
+        return;
+      }
       scheduleAutoReconnect(code, reason);
     }
   }, delay);

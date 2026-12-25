@@ -159,6 +159,7 @@ For a mention-only assistant that spends zero model tokens on ambient group traf
 | `ZALO_USER_INFO_CACHE_TTL_MS` | `600000` | Info cache TTL |
 | `ZALO_USER_INFO_MIN_INTERVAL_MS` | `1500` | Minimum uncached info-call gap |
 | `ZALO_USER_RECONNECT_MAX_DELAY_MS` | `60000` | Ceiling of the cookie reconnect backoff (5 s × attempt). Non-auth failures retry forever; only real auth failures (401/403, kick 3000/3003) stop and ask for QR. |
+| `ZALO_USER_LOGIN_RETRY_MS` | `120000` | Retry interval (min 30 s) after the saved cookie no longer logs in while reconnecting ("Đăng nhập thất bại", missing credentials). The sidecar emits `login_failed` once per streak (platform status `fatal` / `auth_failed`) and keeps retrying, so fresh credentials written to the credentials file are picked up without a restart. |
 | `ZALO_USER_GROUP_CONTEXT` | `shared` | Group conversation context: `shared` = one session for the whole group (everyone sees the same thread of conversation), `per_user` = one session per member. Also `extra.group_context`. |
 | `ZALO_USER_GROUP_CONTEXT_SHARED_CHATS` / `ZALO_USER_GROUP_CONTEXT_PER_USER_CHATS` | unset | Comma-separated group ids overriding the default (also `extra.group_context_overrides: {chat_id: shared\|per_user}`) |
 
