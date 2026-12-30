@@ -60,6 +60,20 @@ LENH_TIMEOUT = int(os.environ.get("GUI_ZALO_LENH_TIMEOUT", "3000"))   # < cron.s
 GUI_TIMEOUT = float(os.environ.get("GUI_ZALO_GUI_TIMEOUT", "150"))
 CHU_THICH = os.environ.get("GUI_ZALO_CHU_THICH", "📎 {ten}")
 THE_ANH = re.compile(r"""MEDIA:\s*("[^"]+"|'[^']+'|\S+)""")
+# Cuộc trò chuyện không nhận gì từ trợ lý trên một nền tảng (features/outbound_deny.py — cùng tệp, cùng dạng; công cụ này chạy rời nên đọc
+# thẳng): nhóm sinh đôi có nền tảng bị chặn thì chỉ gửi nền tảng còn lại, không thành "tới một phần". Bộ vận chuyển vẫn chặn lần nữa.
+DENY_FILE = Path(os.environ.get("CHAT_OUTBOUND_DENY_FILE") or str(Path(__file__).resolve().parents[2] / "outbound-deny.json"))
+
+
+def bo_nen_tang_bi_chan(chat, nen_tang):
+    """→ (nền tảng còn gửi, nền tảng bị chặn). Tệp thiếu / hỏng → không chặn gì (bộ vận chuyển giữ bản đọc được lần trước)."""
+    try:
+        doc = json.loads(DENY_FILE.read_text(encoding="utf-8"))
+        plats = (doc.get("platforms") or {}) if isinstance(doc, dict) and doc.get("version") == 1 else {}
+    except (OSError, ValueError, AttributeError):
+        plats = {}
+    chan = [n for n in nen_tang if isinstance(plats.get(n), dict) and str(chat) in {str(x) for x in plats[n].get("chat_ids") or []}]
+    return [n for n in nen_tang if n not in chan], chan
 
 
 def chu_thich_anh(noi_dung):
@@ -196,6 +210,11 @@ def main():
         ghi_so(profile=ten, to=chat, ok=False, loi=loi)
         return ket_qua(3, ok=False, profile=ten, loi=loi)
     nen_tang = [n for n, _ in duong[chat]]
+    nen_tang, bi_chan = bo_nen_tang_bi_chan(chat, nen_tang)
+    if not nen_tang:
+        loi = f"nhóm {chat} không nhận tin từ trợ lý trên {', '.join(bi_chan)} ({DENY_FILE.name}) — không gửi"
+        ghi_so(profile=ten, to=chat, ok=False, chan=bi_chan, loi=loi)
+        return ket_qua(3, ok=False, profile=ten, to=chat, loi=loi)
 
     if a.thu:
         ghi_so(profile=ten, to=chat, ok=True, thu=True)

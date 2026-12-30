@@ -233,6 +233,21 @@ titles, SOUL rules, approvals, schedules) applies to both without copying ids.
   tags send `mentions` as app user ids followed by `{user_id, text}` with the exact `@…` string of the sent text (older servers keep
   the ids and ignore the objects).
 
+### Outbound deny list per platform (read but never send)
+
+`outbound-deny.json` in the plugin root (or the path in `CHAT_OUTBOUND_DENY_FILE`) lists conversations that receive nothing from the
+assistant on one platform — no text, files, reactions or typing — while inbound messages are still read and processed as usual:
+
+```json
+{"version": 1, "platforms": {"workchat": {"chat_ids": ["<chat_id or the platform's conversation id>"]}}}
+```
+
+- Enforced for `workchat` in the adapter (gateway replies, reactions, typing, files) and again in the transport's `request()`, which
+  one-shot sends (`hermes send`, `gui_zalo.py`) also go through. `gui_zalo.py` drops a denied platform of a twin group before sending.
+- Reloaded when the file changes; no restart. Missing file = nothing denied. A file broken after a good load keeps the last good list.
+- A twin group shares one `chat_id` across platforms; the list is per platform, so the other platform keeps sending.
+- Example: `examples/outbound-deny.example.json`.
+
 ### Group context (shared by default)
 
 A Zalo group is one conversation: when one member asks and the assistant answers, another member quoting that answer must land in the

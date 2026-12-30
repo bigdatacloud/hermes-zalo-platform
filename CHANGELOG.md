@@ -4,6 +4,7 @@
 
 ## Chưa phát hành
 
+- Chặn gửi theo cuộc trò chuyện và nền tảng (`outbound-deny.json`, `CHAT_OUTBOUND_DENY_FILE`): cuộc trò chuyện khai trong danh sách không nhận chữ, tệp, cảm xúc, đang gõ từ trợ lý trên nền tảng đó (trợ lý vẫn đọc tin). Kênh workchat chặn ở adapter và bộ vận chuyển; `gui_zalo.py` bỏ nền tảng bị chặn của nhóm sinh đôi. Tệp đọc lại khi đổi, không cần khởi động lại.
 - Tương thích Hermes 1.0: nhận câu báo đổi mô hình dự phòng theo chữ mới, khoá kênh Zalo Bot ở mô-đun mới.
 - Hermes ≥ 1.0 kiểm chặt tin đến: bỏ `metadata` riêng của plugin (cả tin bị từ chối `invalid_params`), khai quyền truy cập do danh sách cho phép của
   plugin quyết (`permission_denied`), mang chính sách im lặng / trích tin theo mã tin để lượt chạy trong kho phiên bền vẫn giữ đúng.

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "platforms": {
+    "workchat": {
+      "chat_ids": ["1234567890123456789"]
+    }
+  }
+}

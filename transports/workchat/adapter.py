@@ -31,12 +31,14 @@ try:  # gói Hermes
     from ...core import adapter as _core
     from ...core.settings import env, env_name, warn_legacy_ignored, _warn_once
     from ...features import chat_log as _chat_log_store
+    from ...features import outbound_deny as _outbound_deny
     from . import TOKEN_ENV, URL_ENV, enabled as _enabled
     from .transport import LEGACY_PLATFORM, PLATFORM, PLUGIN_ROOT, WorkchatTransport, state_dir
 except ImportError:  # nạp phẳng (test): gốc plugin nằm trên sys.path
     from core import adapter as _core  # type: ignore
     from core.settings import env, env_name, warn_legacy_ignored, _warn_once  # type: ignore
     from features import chat_log as _chat_log_store  # type: ignore
+    from features import outbound_deny as _outbound_deny  # type: ignore
     from transports.workchat import TOKEN_ENV, URL_ENV, enabled as _enabled  # type: ignore
     from transports.workchat.transport import LEGACY_PLATFORM, PLATFORM, PLUGIN_ROOT, WorkchatTransport, state_dir  # type: ignore
 
@@ -121,6 +123,11 @@ class WorkchatAdapter(_core.ChatAdapter):
         self._group_chat_ids = {str(v) for v in extra.get("group_chat_ids", []) if str(v) and str(v) not in direct}
         self._allowed_chats = {str(v) for v in extra.get("allowed_chats", []) if str(v)} | direct
         self._groups = {chat_id: {"allow_from": ["*"]} for chat_id in self._group_chat_ids}
+
+    def _outbound_block_reason(self, chat_id: Any, path: str) -> Optional[str]:
+        """Cổng chặn chung (send, react, typing, tệp) của lõi: cuộc trò chuyện trong outbound-deny.json của kênh này không nhận gì từ trợ lý.
+        Bộ vận chuyển chặn thêm một lần ở request() (đường gửi một lần ``hermes send`` không qua adapter của gateway)."""
+        return _outbound_deny.blocked(PLATFORM, [chat_id])
 
     def _platform_env(self, name: str, default: Optional[str] = None) -> Optional[str]:
         """``WORKCHAT_<X>``, chưa đặt thì ``CHAT_NOIBO_<X>`` (một WARNING ``deprecated env`` mỗi tên), rồi ``ZALO_USER_<X>`` (ALLOWED_USERS,

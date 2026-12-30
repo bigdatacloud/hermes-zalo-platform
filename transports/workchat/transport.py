@@ -41,6 +41,7 @@ try:
     from ...core.reactions import read_table as _read_reaction_table, table_path as _reaction_table_path
     from ...core.settings import env
     from ...features.outbound_guard import check_outbound
+    from ...features import outbound_deny as _outbound_deny
     from ...features import so_gui_di
     from . import TOKEN_ENV, URL_ENV
 except ImportError:  # nạp phẳng: gốc repo nằm trên sys.path
@@ -48,6 +49,7 @@ except ImportError:  # nạp phẳng: gốc repo nằm trên sys.path
     from core.reactions import read_table as _read_reaction_table, table_path as _reaction_table_path  # type: ignore
     from core.settings import env  # type: ignore
     from features.outbound_guard import check_outbound  # type: ignore
+    from features import outbound_deny as _outbound_deny  # type: ignore
     from features import so_gui_di  # type: ignore
     from transports.workchat import TOKEN_ENV, URL_ENV  # type: ignore
 
@@ -386,10 +388,34 @@ class WorkchatTransport:
         if self.proc is None:
             raise ConnectionError(f"{PLATFORM}: bộ vận chuyển chưa chạy")
         op = str(payload.get("op") or "")
+        chan = self._outbound_denied(op, payload)
+        if chan:   # cuộc trò chuyện không nhận gì từ trợ lý (outbound-deny.json): chặn TRƯỚC khi chạm máy chủ — mọi đường gửi đi qua đây
+            return {"ok": False, "denied": True, "error": chan}
         handler = getattr(self, f"_op_{op}", None)
         if handler is None:
             return {"ok": False, "error": f"{PLATFORM}: không hỗ trợ lệnh {op}"}
         return await asyncio.wait_for(handler(payload), timeout=timeout)
+
+    _OUTBOUND_OPS = ("send", "send_attachment", "react", "typing")
+
+    def _outbound_denied(self, op: str, req: Dict[str, Any]) -> Optional[str]:
+        """Lý do chặn nếu lệnh gửi (chữ / tệp / cảm xúc / đang gõ) nhắm cuộc trò chuyện trong outbound-deny.json của kênh này; không thì None.
+        So cả chat_id lẫn ID cuộc trò chuyện của kênh (cảm xúc: cuộc trò chuyện của tin được thả)."""
+        if op not in self._OUTBOUND_OPS:
+            return None
+        ids: List[Any] = []
+        if op == "react":
+            found = self.ids.app_msg(str(req.get("msg_id"))) if self.ids is not None else None
+            if found:
+                ids.append(found[1])
+                if found[1] and self.ids is not None:
+                    ids.append(self.ids.chat(found[1]))
+        else:
+            thread = str(req.get("thread_id") or "")
+            ids.append(thread)
+            if thread and self.ids is not None:
+                ids.append(self.ids.conv(thread))
+        return _outbound_deny.blocked(PLATFORM, ids)
 
     # -------------------------------------------------------------- lệnh
     async def _op_ping(self, req: Dict[str, Any]) -> Dict[str, Any]:
