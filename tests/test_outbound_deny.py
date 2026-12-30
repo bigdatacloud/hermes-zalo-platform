@@ -146,6 +146,33 @@ def test_gui_zalo_bo_nen_tang_bi_chan():
     assert gz.bo_nen_tang_bi_chan(NHOM, ["zalo-user", "workchat"]) == (["zalo-user", "workchat"], []), "sai dạng → không chặn"
 
 
+def test_gui_zalo_cai_roi_tim_tep_o_plugin():
+    """gui_zalo.py cài RỜI ở <home gốc>/tools/gui-zalo/ (không nằm trong plugin): không có CHAT_OUTBOUND_DENY_FILE thì vẫn tìm
+    tệp chặn ở thư mục plugin cài theo README (<home gốc>/plugins/zalo-user/) — không thì nhóm bị chặn vẫn thử gửi rồi 'tới một phần'."""
+    import shutil
+    goc = TMP / "cai-roi"
+    (goc / "tools" / "gui-zalo").mkdir(parents=True)
+    (goc / "plugins" / "zalo-user").mkdir(parents=True)
+    shutil.copy(ROOT / "tools" / "gui-zalo" / "gui_zalo.py", goc / "tools" / "gui-zalo" / "gui_zalo.py")
+    (goc / "plugins" / "zalo-user" / "outbound-deny.json").write_text(
+        json.dumps({"version": 1, "platforms": {"workchat": {"chat_ids": [NHOM]}}}), encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in ("CHAT_OUTBOUND_DENY_FILE", "GUI_ZALO_PLUGIN_DIR")}
+    env["GUI_ZALO_HOME_GOC"] = str(goc)
+    ma = ("import sys; sys.path.insert(0, sys.argv[1]); import gui_zalo as g; "
+          "print(g.bo_nen_tang_bi_chan(sys.argv[2], ['zalo-user', 'workchat']))")
+    def chay(chat, **them):
+        r = subprocess.run([sys.executable, "-I", "-c", ma, str(goc / "tools" / "gui-zalo"), chat], env={**env, **them},
+                           capture_output=True, text=True, encoding="utf-8")
+        assert r.returncode == 0, r.stderr
+        return r.stdout.strip()
+    assert chay(NHOM) == "(['zalo-user'], ['workchat'])", "cài rời phải đọc tệp chặn ở thư mục plugin"
+    assert chay(KHAC) == "(['zalo-user', 'workchat'], [])"
+    # GUI_ZALO_PLUGIN_DIR trỏ chỗ khác (không có tệp) → không chặn; CHAT_OUTBOUND_DENY_FILE vẫn thắng mọi chỗ khác
+    assert chay(NHOM, GUI_ZALO_PLUGIN_DIR=str(goc / "khong-co")) == "(['zalo-user', 'workchat'], [])"
+    assert chay(NHOM, GUI_ZALO_PLUGIN_DIR=str(goc / "khong-co"),
+                CHAT_OUTBOUND_DENY_FILE=str(goc / "plugins" / "zalo-user" / "outbound-deny.json")) == "(['zalo-user'], ['workchat'])"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

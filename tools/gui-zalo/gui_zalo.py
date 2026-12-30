@@ -29,7 +29,8 @@ là trợ lý nào · 3 nhóm không giao cho trợ lý này (hoặc route của
 chính sách (hoặc tệp chính sách hỏng) · 5 lệnh tạo nội dung lỗi · 6 python thiếu yaml và không chạy lại được.
 
 Cấu hình (không hardcode): GUI_ZALO_HOME_GOC (mặc định /opt/data), GUI_ZALO_HERMES (mặc định /opt/hermes/bin/hermes),
-GUI_ZALO_PLATFORM (mặc định zalo-user), GUI_ZALO_CHINH_SACH (mặc định chinh-sach.yaml cạnh script — thư mục root, container không
+GUI_ZALO_PLATFORM (mặc định zalo-user), GUI_ZALO_PLUGIN_DIR (thư mục plugin chứa outbound-deny.json khi cài rời, mặc định
+<home gốc>/plugins/zalo-user), GUI_ZALO_CHINH_SACH (mặc định chinh-sach.yaml cạnh script — thư mục root, container không
 sửa được). Danh sách nhóm của từng trợ lý = `gateway.profile_routes` trong config gốc. Chính sách `cam_gui_chu_dong: {<trợ lý>: <lý do
 + chỗ báo thay>}`: trợ lý có tên KHÔNG được gửi chủ động vào chat nào; không có file = không cấm ai; file hỏng = chặn hết.
 Cài vào /opt/data/tools/gui-zalo/ (root, chỉ đọc — đường gọi không đổi). Mẫu chính sách: chinh-sach.yaml.mau.
@@ -62,7 +63,19 @@ CHU_THICH = os.environ.get("GUI_ZALO_CHU_THICH", "📎 {ten}")
 THE_ANH = re.compile(r"""MEDIA:\s*("[^"]+"|'[^']+'|\S+)""")
 # Cuộc trò chuyện không nhận gì từ trợ lý trên một nền tảng (features/outbound_deny.py — cùng tệp, cùng dạng; công cụ này chạy rời nên đọc
 # thẳng): nhóm sinh đôi có nền tảng bị chặn thì chỉ gửi nền tảng còn lại, không thành "tới một phần". Bộ vận chuyển vẫn chặn lần nữa.
-DENY_FILE = Path(os.environ.get("CHAT_OUTBOUND_DENY_FILE") or str(Path(__file__).resolve().parents[2] / "outbound-deny.json"))
+# Tìm tệp theo thứ tự: CHAT_OUTBOUND_DENY_FILE → gốc plugin khi script chạy TRONG plugin (<plugin>/tools/gui-zalo/) → thư mục plugin
+# GUI_ZALO_PLUGIN_DIR (mặc định <home gốc>/plugins/zalo-user, chỗ cài theo README) khi script cài RỜI ở <home gốc>/tools/gui-zalo/.
+PLUGIN_DIR = Path(os.environ.get("GUI_ZALO_PLUGIN_DIR") or str(HOME_GOC / "plugins" / "zalo-user"))
+
+
+def _tep_chan():
+    if os.environ.get("CHAT_OUTBOUND_DENY_FILE"):
+        return Path(os.environ["CHAT_OUTBOUND_DENY_FILE"])
+    trong_plugin = Path(__file__).resolve().parents[2] / "outbound-deny.json"
+    return trong_plugin if trong_plugin.is_file() else PLUGIN_DIR / "outbound-deny.json"
+
+
+DENY_FILE = _tep_chan()
 
 
 def bo_nen_tang_bi_chan(chat, nen_tang):
